@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תחנה 8 – אלגוריתם לכל n</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&family=IBM+Plex+Mono:wght@500;700&display=swap">
+<style>
+:root {
+  --green: #1F7A4D; --green-dark: #17603C; --tint: #E8F5EE; --tint-2: #BFE0CD;
+  --ink: #1A1A1A; --ink-2: #4A4A4A; --line: #D6D9D7; --paper: #FFFFFF; --bg: #F6F7F6;
+  --orange: #F59E0B; --gray: #6B7280;
+  --flag: #B45309; --flag-bg: #FFF4DB; --error: #B42318; --error-bg: #FDECEA; --ok: #15803D; --ok-bg: #E7F6EC;
+  --radius: 10px; --cell: 44px;
+  --font-head: 'Heebo', Arial, sans-serif; --font-body: 'Assistant', Arial, sans-serif;
+  /* theme hooks: each station overrides these to build its own look */
+  --panel-radius: 14px; --panel-border: 1px solid var(--line); --panel-shadow: none;
+  --btn-radius: var(--radius); --on-bg: var(--ink); --on-bg-2: var(--ink-2);
+  --cur-bg: #CFEBDC; --dash: #A9C9B7; --fill: #FAFAF7; --primary-ink: #fff;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-body); font-size: 17px; line-height: 1.5; color: var(--ink); background: var(--bg); }
+[hidden] { display: none !important; }
+svg, .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: middle; }
+.flip { transform: scaleX(-1); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--green-dark); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--ink-2); font-size: 15px; margin: 0 0 8px; }
+
+/* ---------- header (one station only, no links to other stations) ---------- */
+.top { background: var(--paper); border-block-end: 1px solid var(--line); }
+.top__inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 8px 16px; }
+.top__brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); font-weight: 800; font-size: 17px; color: var(--green-dark); }
+.top__logo { width: 26px; height: 26px; color: var(--green); }
+.top__tag { margin-inline-start: auto; display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-head); color: var(--ink-2); }
+.top__tag b { font-size: 22px; color: var(--ink); }
+
+/* ---------- hero: station number, kind, title, instrument, goal ---------- */
+.hero { background: var(--paper); border-block-end: 4px solid var(--green); }
+.hero__inner { max-width: 1240px; margin: 0 auto; padding: 14px 16px 16px; }
+.hero__badge { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; color: var(--ink-2); }
+.hero__num { font-family: var(--font-head); font-weight: 800; color: var(--primary-ink); background: var(--green); padding: 2px 12px; border-radius: 999px; }
+.hero__title { font-family: var(--font-head); font-weight: 800; font-size: 30px; margin: 6px 0 2px; line-height: 1.2; }
+.hero__instrument { display: inline-block; margin: 0 0 6px; font-family: var(--font-head); font-weight: 700; color: var(--green-dark); }
+.hero__goal { margin: 0; max-width: 760px; }
+
+.main { max-width: 1240px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.panel { background: var(--paper); border: var(--panel-border); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); padding: 16px; min-width: 0; color: var(--ink); }
+.panel__title { font-family: var(--font-head); font-weight: 700; font-size: 18px; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+
+/* ---------- buttons and fields ---------- */
+.btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border: 2px solid var(--green); background: var(--paper); color: var(--green); border-radius: var(--btn-radius); font-family: var(--font-head); font-weight: 700; font-size: 16px; cursor: pointer; text-decoration: none; }
+.btn:hover { background: var(--tint); }
+.btn--primary { background: var(--green); color: var(--primary-ink); }
+.btn--primary:hover { background: var(--green-dark); }
+.btn--primary use[href="#i-play"] { fill: currentColor; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn--big { min-height: 54px; font-size: 18px; padding-inline: 22px; align-self: flex-start; }
+.linkbtn { background: none; border: none; padding: 8px 4px; min-height: 44px; color: var(--green-dark); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.text { width: 100%; min-height: 44px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 17px; }
+.text:focus { border-color: var(--green); outline: none; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; margin-block: 10px; }
+.callout { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 14px; background: var(--tint); border-radius: var(--radius); color: var(--green-dark); }
+.callout--accent { background: var(--flag-bg); color: var(--ink); font-weight: 700; font-size: 18px; }
+
+/* ---------- grid (the one left-to-right component) ---------- */
+.grid-wrap { display: flex; justify-content: center; overflow-x: auto; }
+.grid { --cols: 6; display: grid; grid-template-columns: calc(var(--cell) * 0.6) repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell); font-family: var(--font-head); user-select: none; }
+.grid--bare { grid-template-columns: repeat(var(--cols), var(--cell)); }
+.grid__head { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.grid__head--col { align-items: flex-end; padding-block-end: 3px; height: calc(var(--cell) * 0.6); }
+.grid__corner { height: calc(var(--cell) * 0.6); }
+.cell { position: relative; padding: 0; margin: 0; border: 0; border-inline-start: 1px solid var(--line); border-block-start: 1px solid var(--line); background: var(--paper); border-radius: 0; }
+button.cell { cursor: pointer; }
+button.cell:hover:not([data-color]) { background: var(--tint); }
+.cell.is-last-col { border-inline-end: 1px solid var(--line); }
+.cell.is-last-row { border-block-end: 1px solid var(--line); }
+.cell[data-color=black] { background: var(--ink); }
+.cell[data-color=orange] { background: var(--orange); }
+.cell[data-color=gray] { background: var(--gray); }
+.cell[data-mark=ok] { box-shadow: inset 0 0 0 4px var(--ok); }
+.cell[data-mark=miss] { background: repeating-linear-gradient(45deg, var(--orange) 0 5px, #FFE7B8 5px 10px); }
+.cell[data-mark=extra] { box-shadow: inset 0 0 0 4px var(--error); }
+.cell__star { position: absolute; inset-block-start: 2px; inset-inline-start: 2px; width: 12px; height: 12px; color: var(--green); stroke-width: 2.2; }
+.cell[data-color] .cell__star { color: #fff; }
+.grid--bare .cell__star { display: none; }
+.robot { position: absolute; inset: 12%; width: 76%; height: 76%; color: var(--green); fill: var(--green); stroke: #fff; stroke-width: 1.6; transition: transform 160ms ease; filter: drop-shadow(0 0 1px rgba(0,0,0,.4)); }
+.robot.is-crashed { color: var(--error); fill: var(--error); }
+
+/* ---------- tables ---------- */
+.trace { width: 100%; border-collapse: collapse; font-size: 16px; }
+.trace th, .trace td { border: 1px solid var(--line); padding: 6px 10px; text-align: center; }
+.trace thead th { background: var(--tint); font-family: var(--font-head); }
+.trace td.fill { background: var(--fill); }
+.trace td.is-ok, .trace tr.is-ok td { background: var(--ok-bg); }
+.trace td.is-bad, .trace tr.is-bad td { background: var(--error-bg); }
+.trace tr.is-ok .ic { color: var(--ok); }
+.trace tr.is-bad .ic { color: var(--error); }
+.num { width: 5em; min-height: 44px; text-align: center; border: 2px solid var(--line); border-radius: 8px; font-size: 18px; font-family: var(--font-head); font-weight: 700; }
+.trace select { min-height: 44px; border: 2px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--paper); }
+
+/* ---------- code word ---------- */
+.codeword { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px; border: 3px dashed var(--green); border-radius: 14px; background: var(--tint); }
+.codeword span { font-weight: 700; color: var(--green-dark); }
+.codeword b { font-family: var(--font-head); font-size: 40px; font-weight: 800; color: var(--green-dark); }
+
+/* ---------- end of a station ---------- */
+.donebanner { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--panel-radius); background: var(--ok-bg); color: var(--ok); border: 2px solid var(--ok); }
+.donebanner__mark { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--ok); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.donebanner__mark .ic { width: 30px; height: 30px; stroke-width: 3; }
+.donebanner div { display: flex; flex-direction: column; }
+.donebanner b { font-family: var(--font-head); font-size: 22px; }
+.donebanner span { color: var(--ink); }
+.skipnote { margin: 0; font-size: 15px; color: var(--on-bg-2); }
+
+/* ---------- dialog ---------- */
+.dlg { border: none; border-radius: 16px; padding: 0; width: min(520px, calc(100vw - 24px)); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.dlg--wide { width: min(760px, calc(100vw - 24px)); }
+.dlg::backdrop { background: rgba(26,26,26,.45); }
+.dlg__form { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.dlg__title { font-family: var(--font-head); font-size: 20px; margin: 0; }
+.dlg__body { display: flex; flex-direction: column; gap: 10px; }
+.dlg__p { margin: 0; }
+.dlg__actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.dlg select { font-size: 17px; min-height: 44px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); max-width: 100%; }
+.copyfield { width: 100%; font-size: 15px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; }
+input.copyfield { text-align: left; }
+
+/* ---------- toast ---------- */
+.toast { position: fixed; inset-inline: 0; inset-block-end: 20px; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10; }
+.toast.is-on { opacity: 1; transform: none; }
+
+@media (max-width: 480px) {
+  .main { padding: 10px; gap: 10px; }
+  .panel { padding: 12px; }
+  .hero__title { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+
+/* ---------- the machine component ---------- */
+.machine { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "code"; }
+.machine .stage { grid-area: stage; }
+.machine .code { grid-area: code; }
+@media (min-width: 960px) {
+  .machine:not(.machine--stacked) { grid-template-columns: minmax(360px, 1fr) minmax(0, auto); grid-template-areas: "code stage"; align-items: start; }
+  .machine:not(.machine--stacked) .stage { position: sticky; top: 16px; }
+  .machine:not(.machine--stacked) .workspace { max-height: calc(100vh - 300px); min-height: 220px; overflow-y: auto; }
+}
+.nrow { display: flex; align-items: center; gap: 12px; margin-block-end: 12px; padding: 6px 12px; background: var(--tint); border-radius: var(--radius); }
+.nrow__label { font-family: var(--font-head); font-weight: 800; font-size: 20px; min-width: 64px; }
+.nrow input[type=range] { flex: 1; min-height: 44px; accent-color: var(--green); }
+.status { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-block: 14px 6px; }
+.status__item { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 16px; }
+.status__key { color: var(--ink-2); }
+.status__val { font-family: var(--font-head); font-weight: 800; display: inline-block; min-width: 1.2em; text-align: center; }
+.note { min-height: 1.5em; margin: 6px 0 10px; text-align: center; font-weight: 600; color: var(--ink-2); }
+.note.is-error { color: var(--error); background: var(--error-bg); border-radius: var(--radius); padding: 8px 12px; }
+.note.is-done { color: var(--green); }
+.controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.controls--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 420px) { .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .controls--3 .btn:first-child { grid-column: span 2; } }
+.controls .btn { padding-inline: 8px; }
+.output { margin-block-start: 14px; }
+.output__title { font-family: var(--font-head); font-size: 16px; margin: 0 0 6px; }
+.output__table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.output__table th, .output__table td { border: 1px solid var(--line); padding: 6px 10px; text-align: center; }
+.output__table th { background: var(--tint); font-family: var(--font-head); }
+.output__table td { font-family: var(--font-head); font-weight: 700; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 10px; padding: 8px; background: var(--bg); border-radius: var(--radius); }
+.tool { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 600; }
+.tool:disabled { opacity: .38; cursor: default; }
+.tool--danger { color: var(--error); }
+
+/* ---------- cards ---------- */
+.workspace { padding: 4px 2px; }
+.empty { color: var(--ink-2); background: var(--bg); border: 2px dashed var(--line); border-radius: var(--radius); padding: 16px; margin: 0; text-align: center; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.body { margin-inline-start: 22px; padding-inline-start: 10px; border-inline-start: 3px solid var(--tint-2); margin-block: 6px 2px; }
+.card { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 44px; padding: 7px 12px; background: var(--paper); border: 2px solid #C9CDCB; border-radius: var(--radius); font-size: 17px; font-weight: 600; text-align: start; width: 100%; }
+.card--repeat, .card--if, .else-label { background: var(--tint); border-color: var(--green); color: var(--green-dark); }
+.card--place::before, .card--color::before { content: ""; width: 14px; height: 14px; border-radius: 3px; background: var(--ink); flex: none; margin-inline-end: 4px; }
+.card--color[data-v=orange]::before { background: var(--orange); }
+.card--color[data-v=gray]::before { background: var(--gray); }
+.card--color:not([data-v])::before { background: transparent; border: 2px dashed var(--ink-2); }
+.editable .card, .card--tap { cursor: pointer; }
+.card--tap:hover { border-color: var(--ink-2); }
+.else-label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 2px solid var(--green); border-radius: var(--radius); font-weight: 700; margin-block-start: 6px; }
+.card.is-selected { box-shadow: 0 0 0 3px var(--ink); }
+.card.is-current { border-color: var(--green); background: var(--cur-bg); box-shadow: 0 0 0 3px var(--green); }
+.card.is-error { border-color: var(--error); background: var(--error-bg); box-shadow: 0 0 0 3px var(--error); color: var(--error); }
+.card.is-flagged, .else-label.is-flagged { border-style: dashed; border-color: var(--flag); background: var(--flag-bg); color: var(--ink); }
+.card.is-right { border-color: var(--ok); background: var(--ok-bg); box-shadow: 0 0 0 3px var(--ok); }
+.card.is-wrong { border-color: var(--error); background: var(--error-bg); animation: shake .35s; }
+.flag { display: inline-flex; color: var(--flag); margin-inline-start: auto; }
+.flag .ic { width: 18px; height: 18px; }
+.slot { display: inline-flex; align-items: center; min-height: 34px; padding: 2px 10px; border-radius: 8px; border: 2px solid currentColor; background: var(--paper); font-weight: 700; cursor: pointer; }
+span.slot { cursor: inherit; border-color: transparent; background: transparent; padding: 0 2px; }
+.slot.is-missing { border-style: dashed; color: var(--error); min-width: 44px; justify-content: center; }
+span.slot.is-missing { border-color: currentColor; }
+.add-here { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; background: transparent; border: 2px dashed var(--dash); border-radius: var(--radius); color: var(--green-dark); font-size: 15px; cursor: pointer; }
+.add-here.is-selected { border-color: var(--ink); border-style: solid; background: var(--bg); }
+.hint { margin: 0 0 8px; font-size: 15px; color: var(--ink-2); }
+.palette-wrap { margin-block-start: 14px; }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pcard { min-height: 44px; padding: 8px 10px; text-align: start; border: 2px solid #C9CDCB; border-radius: var(--radius); background: var(--paper); font-weight: 600; font-size: 16px; cursor: pointer; }
+.pcard:hover { border-color: var(--ink-2); }
+.pcard--repeat, .pcard--if { background: var(--tint); border-color: var(--green); color: var(--green-dark); }
+.expr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.expr-row .op { width: 6.5em; }
+.expr-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-block-start: 6px; }
+.preview { padding: 10px 12px; background: var(--tint); border-radius: var(--radius); font-weight: 700; color: var(--green-dark); min-height: 44px; }
+.group-label { font-weight: 700; font-size: 15px; color: var(--ink-2); }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.swatch { min-height: 64px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font-weight: 700; }
+.swatch i { width: 26px; height: 26px; border-radius: 5px; display: block; }
+.swatch.is-on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+@keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (max-width: 480px) { .body { margin-inline-start: 12px; padding-inline-start: 8px; } }
+
+/* Station 8 – "סדנת השרטוט": an engineering blueprint. Blueprint-blue sheet with white drafting lines, numbered
+   drawing sheets, a title block, safety-yellow tags and mono type. Nothing here is shared with the other stations. */
+:root {
+  --green: #1D5FBF; --green-dark: #0F3E85; --tint: #E4EEFB; --tint-2: #B8D0F0;
+  --ink: #0B1F3A; --ink-2: #45597A; --line: #C4D3E6; --paper: #FBFDFF; --bg: #EEF3FA;
+  --flag: #8A6A00; --flag-bg: #FFF6CC;
+  --cur-bg: #D3E4FA; --dash: #9DB9DE; --fill: #F5F9FF;
+  --print: #0E3B6E; --print-2: #0A2D55; --chalk: rgba(255, 255, 255, .85); --safety: #FFD23F;
+  --font-head: 'IBM Plex Sans Hebrew', 'Heebo', Arial, sans-serif; --font-body: 'IBM Plex Sans Hebrew', 'Assistant', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --panel-radius: 0; --panel-border: 1.5px solid #8FB0D8; --panel-shadow: none;
+  --btn-radius: 2px; --on-bg: #FFFFFF; --on-bg-2: #BFD3EE; --radius: 3px;
+}
+body {
+  color: var(--on-bg);
+  background-color: var(--print);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .14) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .14) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .06) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-attachment: fixed;
+}
+
+/* header: the drawing's title block */
+.top { background: var(--print-2); border-block-end: 2px solid var(--chalk); }
+.top__inner { padding-block: 0; align-items: stretch; }
+.top__brand { color: var(--on-bg); font-weight: 700; font-size: 16px; padding-block: 12px; }
+.top__logo { color: var(--safety); }
+.top__tag { border-inline: 2px solid var(--chalk); padding: 6px 16px; color: var(--on-bg-2); font-size: 13px; flex-direction: column; align-items: center; gap: 0; }
+.top__tag b { color: var(--safety); font-size: 26px; line-height: 1; font-family: var(--font-mono); }
+
+/* hero: a dimensioned title */
+.hero { background: transparent; border: 0; }
+.hero__inner { padding-block: 22px 18px; }
+.hero__badge { display: flex; color: var(--on-bg-2); font-size: 14px; }
+.hero__num { background: transparent; border: 1.5px solid var(--chalk); color: var(--on-bg); border-radius: 0; }
+.hero__title { color: #fff; font-weight: 700; font-size: clamp(30px, 6vw, 44px); display: table; padding-block-end: 10px; margin-block-end: 10px;
+  background: linear-gradient(var(--chalk), var(--chalk)) 0 100% / 100% 1.5px no-repeat; position: relative; }
+.hero__title::before, .hero__title::after { content: ""; position: absolute; inset-block-end: -5px; width: 1.5px; height: 12px; background: var(--chalk); }
+.hero__title::before { inset-inline-start: 0; }
+.hero__title::after { inset-inline-end: 0; }
+.hero__instrument { display: block; width: max-content; background: var(--safety); color: var(--ink); padding: 0 12px; font-weight: 700; }
+.hero__goal { color: var(--on-bg); }
+
+/* sheets */
+.lab { counter-reset: sheet; }
+.lab > .panel { outline: 1px solid rgba(255, 255, 255, .45); outline-offset: 5px; counter-increment: sheet; }
+.lab > .panel > .panel__title::before, .lab > details.panel > summary::before {
+  content: counter(sheet, decimal-leading-zero); font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: #fff; background: var(--green); padding: 1px 6px; }
+.lab > details.panel { counter-increment: sheet; }
+.panel__title { font-weight: 700; }
+.machine .panel { outline: 1px solid rgba(255, 255, 255, .45); outline-offset: 5px; }
+.btn { border-width: 1.5px; }
+.main > .btn:not(.btn--primary) { color: #fff; border-color: var(--chalk); background: transparent; }
+.callout { border-radius: 0; border-inline-start: 4px solid var(--green); }
+.muted { font-family: var(--font-body); }
+
+/* missions: work orders */
+.missions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0; border: 1.5px solid var(--line); }
+.mission { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 0; border-inline-end: 1.5px solid var(--line); background: var(--paper); }
+.mission div { display: flex; flex-direction: column; gap: 2px; }
+.mission span:not(.mission__dot) { font-size: 14px; color: var(--ink-2); }
+.mission__dot { flex: none; width: 32px; height: 32px; border: 1.5px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 700; background: #fff; }
+.mission.is-current { background: var(--tint); box-shadow: inset 0 -4px 0 var(--green); }
+.mission.is-current .mission__dot { background: var(--green); color: #fff; border-color: var(--green); }
+.mission.is-done { background: var(--ok-bg); }
+.mission.is-done .mission__dot { background: var(--ok); color: #fff; border-color: var(--ok); }
+.rubric summary { cursor: pointer; font-family: var(--font-head); font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.rubric__wrap { overflow-x: auto; margin-top: 10px; }
+.rubric__table { min-width: 760px; font-size: 15px; }
+.rubric__table td, .rubric__table tbody th { text-align: start; vertical-align: top; }
+
+/* test bench: measured specimens */
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-block-end: 12px; }
+.compare__item { padding: 12px; border: 1.5px dashed var(--dash); background: var(--fill); display: flex; flex-direction: column; gap: 4px; }
+.compare__item.is-ok { border-style: solid; border-color: var(--ok); background: var(--ok-bg); }
+.compare__title { margin: 0 0 4px; font-family: var(--font-mono); display: flex; align-items: center; gap: 6px; }
+.compare__item.is-ok .compare__title .ic { color: var(--ok); }
+.compare__label { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.compare__shown { margin: 6px 0 0; }
+.compare .grid-wrap { justify-content: flex-start; }
+.bench__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0; border-block-start: 1.5px solid var(--line); border-inline-start: 1.5px solid var(--line); }
+.tcase { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; padding: 8px 10px; border: 0; border-inline-end: 1.5px solid var(--line); border-block-end: 1.5px solid var(--line); background: var(--paper); font-size: 14px; }
+.tcase b { font-family: var(--font-mono); font-size: 16px; }
+.tcase .ic { grid-row: 1 / span 3; grid-column: 2; align-self: center; width: 24px; height: 24px; }
+.tcase.is-ok { background: var(--ok-bg); }
+.tcase.is-ok .ic { color: var(--ok); stroke-width: 3; }
+.tcase.is-bad .ic { color: var(--line); }
+
+/* the inspection checklist */
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; border: 1.5px solid var(--line); }
+.checkitem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border: 0; border-block-end: 1.5px solid var(--line); }
+.checkitem:last-child { border-block-end: 0; }
+.checkitem label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.checkitem input { width: 24px; height: 24px; accent-color: var(--green); flex: none; }
+.checkitem.is-on { background: var(--ok-bg); }
+.checkitem__auto { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.checkitem__auto.is-ok { color: var(--ok); }
+.submit { display: flex; flex-direction: column; gap: 10px; }
+.submit__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.submit p { display: flex; gap: 6px; margin: 0; }
+.codeword { border: 2px solid var(--ink); border-radius: 0; background: var(--safety); }
+.codeword span { color: var(--ink); }
+.codeword b { color: var(--ink); font-size: 44px; }
+.donebanner { border-radius: 0; }
+
+/* the machine, on the drafting table */
+.nrow { border-radius: 0; border: 1.5px solid var(--tint-2); }
+.nrow__label { font-family: var(--font-mono); }
+.card { border-radius: 2px; }
+.robot { color: var(--green); fill: var(--green); }
+.status__item { border-radius: 0; }
+.status__val { font-family: var(--font-mono); }
+
+</style>
+</head>
+<body class="theme-st8">
+<div id="app"></div>
+<script>
+(() => {
+'use strict';
+const __mods = {}, __cache = {};
+function __def(id, fn) { __mods[id] = fn; }
+function __req(id) { if (!(id in __cache)) { __cache[id] = null; __cache[id] = __mods[id](); } return __cache[id]; }
+__def("pages/st8.js", function () {
+// st8.html – Station 8 "אלגוריתם לכל n" as a building lab: missions, the machine in build mode, a test bench for n = 1–9,
+// the Part B checklist and the rubric.
+const { st8Start, st8Sample } = __req("core/programs.js");
+const { checkSt8, runFor, squaresOk, colorsOk, shownOk, ST8_ROWS, ST8_COLS } = __req("core/st8check.js");
+const { COLOR_HEX } = __req("core/labels.js");
+const { pageShell, h, icon, escHTML, markDone, store, load, shareText, toast, stationDone } = __req("ui/ui.js");
+const { createGrid } = __req("ui/grid.js");
+const { createMachine } = __req("ui/machine.js");
+
+const CODE_WORD = 'שמגלה';
+const main = pageShell({ station: 8, brand: 'סדנת השרטוט · גיליון 8', brandIcon: 'bench' });
+main.className = 'main lab';
+
+const saved = load('st8', null) || {};
+const L = { program: saved.program || st8Start(), n: saved.n || 1, ticks: saved.ticks || [], explain: saved.explain || '', ranOnce: !!saved.ranOnce, ran: saved.ran || {}, finished: !!saved.finished };
+const save = () => store('st8', L);
+
+const MISSIONS = [
+  { title: 'הריצו פעם אחת', text: 'באזור העבודה כבר מונחים "הנח ריבוע" ו"צעד קדימה". הריצו: הרובוט מניח ריבוע אחד וזז משבצת אחת.', done: () => L.ranOnce },
+  { title: 'חזרה n פעמים', text: 'הוסיפו כרטיס "חזור __ פעמים", בחרו בו n, והכניסו לתוכו את שני הכרטיסים. עם n=3 – שלושה ריבועים בשורה.', done: (c) => squaresOk(c.bench[3].res, 3) && c.items[1] },
+  { title: 'צבעים מתחלפים', text: 'בתוך החזרה, לפני "הנח ריבוע": "אם מספר הסיבוב אי-זוגי" – בחר צבע כתום, אחרת – בחר צבע אפור. רמז: זה אותו רעיון כמו בדלת 3 של חדר הבריחה בתחנה 7.', done: (c) => c.items[2] },
+  { title: 'החוק מתחנה 1', text: 'אחרי החזרה – מחוץ לה – הוסיפו כרטיס "הצג: __" וכתבו בו את החוק מתחנה 1 בעזרת n.', done: (c) => c.items[3] },
+  { title: 'שתי ריצות', text: 'הריצו עם n=3 ועם n=6 עד הסוף.', done: () => L.ran[3] && L.ran[6] },
+];
+const CHECKLIST = [
+  'עבור n=3 יש 3 ריבועים, ועבור n=6 יש 6.',
+  'כל הריבועים מונחים בתוך כרטיס חזרה אחד.',
+  'הצבעים מתחלפים בשתי הריצות, והריבוע הראשון כתום.',
+  'המספר שמוצג הוא 10 עבור n=3 ו-19 עבור n=6.',
+  'בהסבר מצוינים שני הכרטיסים, ומה n מייצג בכל אחד מהם.',
+];
+
+// ---------- layout ----------
+const missionsEl = h('ol.missions');
+const benchEl = h('div.bench__grid');
+const compareEl = h('div.compare');
+const checklistEl = h('ul.checklist');
+const submitEl = h('div.submit');
+const explain = h('textarea.text', { rows: 4, placeholder: 'איזה כרטיס חוזר n פעמים, באיזה כרטיס מחושב 3n+1, ומה n מייצג בכל אחד מהם?', 'aria-label': 'ההסבר' });
+explain.value = L.explain;
+explain.addEventListener('input', () => { L.explain = explain.value; save(); renderChecklist(); });
+
+const machine = createMachine({
+  mode: 'build', rows: ST8_ROWS, cols: ST8_COLS, n: L.n, program: L.program, codeTitle: 'האלגוריתם שלכם',
+  onChange: (p, n) => { L.program = JSON.parse(JSON.stringify(p)); L.n = n; save(); scheduleCheck(); },
+  onFinish: ({ error, n }) => {
+    if (!error) { L.ranOnce = true; if (n === 3 || n === 6) L.ran[n] = true; save(); renderAll(); }
+  },
+});
+
+main.append(
+  h('section.panel.mission-panel', {}, [h('h2.panel__title', { html: `${icon('flag')} המשימות` }), missionsEl]),
+  h('details.panel.rubric', {}, [h('summary', { html: `${icon('check')}<span>המחוון – קראו אותו לפני שמתחילים</span>` }), rubricTable()]),
+  machine.el,
+  h('section.panel.bench', {}, [
+    h('h2.panel__title', { html: `${icon('bench')} ספסל הבדיקות` }),
+    h('p.muted', { text: 'המכונה מריצה את האלגוריתם שלכם לכל n מ-1 עד 9. חוק שעובד לכל n עובר את כל הבדיקות.' }),
+    compareEl, benchEl,
+  ]),
+  h('section.panel.check', {}, [
+    h('h2.panel__title', { text: 'איך יודעים שסיימתם' }),
+    h('p.muted', { text: 'סמנו ✓ ליד כל סעיף. המכונה מראה ליד כל סעיף אם הוא כבר מתקיים.' }),
+    checklistEl,
+    h('label.field', {}, [h('span', { text: 'ההסבר שלכם' }), explain]),
+    submitEl,
+  ]),
+  h('section.panel.challenge', {}, [
+    h('h2.panel__title', { text: 'משימת אתגר (רשות)' }),
+    h('p', { text: 'ציירו את הבלוק מתחנה 4 ארבע פעמים, ובכל פעם מסובב ב-90°: בנו את הבלוק מכרטיסים, עטפו אותו ב"חזור 4 פעמים", והוסיפו "פנה ימינה" בסוף כל סיבוב.' }),
+    h('p', { html: 'ולמי שלומד <bdi>Java</bdi>: תרגמו את האלגוריתם שלכם לתוכנית <bdi>Java</bdi> (למשל באתר <bdi>JDoodle</bdi>) – "חזור n פעמים" הופך ללולאת for, ו"אם ... אחרת" הופך ל-if ... else.' }),
+  ]),
+);
+
+// target images for n=3 and n=6, from the sample solution
+const targets = {};
+for (const n of [3, 6]) {
+  const res = runFor(st8Sample(), n);
+  const g = createGrid({ rows: 1, cols: ST8_COLS, size: 22, heads: false, label: `תמונת היעד עבור n=${n}`, robot: false });
+  g.render({ cells: res.cells, robot: null });
+  targets[n] = g;
+}
+
+let check = checkSt8(L.program);
+let timer = null;
+function scheduleCheck() { clearTimeout(timer); timer = setTimeout(() => { check = checkSt8(L.program); renderAll(); }, 200); }
+
+function rowOne(res) {
+  // the first row the algorithm painted, as a 1×10 strip
+  const keys = [...res.cells.keys()].map((k) => k.split(',').map(Number));
+  const row = keys.length ? Math.min(...keys.map(([r]) => r)) : 1;
+  return new Map([...res.cells.entries()].filter(([k]) => +k.split(',')[0] === row).map(([k, v]) => ['1,' + k.split(',')[1], v]));
+}
+
+function renderMissions() {
+  let firstOpen = -1;
+  missionsEl.innerHTML = '';
+  MISSIONS.forEach((m, i) => {
+    const ok = m.done(check);
+    if (!ok && firstOpen < 0) firstOpen = i;
+    missionsEl.appendChild(h(`li.mission${ok ? '.is-done' : ''}${!ok && firstOpen === i ? '.is-current' : ''}`, {
+      html: `<span class="mission__dot">${ok ? icon('check') : i + 1}</span><div><b>${escHTML(m.title)}</b><span>${escHTML(m.text)}</span></div>`,
+    }));
+  });
+}
+
+function renderBench() {
+  compareEl.innerHTML = '';
+  for (const n of [3, 6]) {
+    const res = check.bench[n].res;
+    const mine = createGrid({ rows: 1, cols: ST8_COLS, size: 22, heads: false, label: `הציור שלכם עבור n=${n}`, robot: false });
+    mine.render({ cells: rowOne(res), robot: null });
+    const shown = res.output.length ? res.output[res.output.length - 1].value : '–';
+    compareEl.appendChild(h('div.compare__item' + (check.bench[n].ok ? '.is-ok' : ''), {}, [
+      h('h3.compare__title', { html: `<bdi dir="ltr">n = ${n}</bdi> ${check.bench[n].ok ? icon('check') : ''}` }),
+      h('p.compare__label', { text: 'היעד' }), targets[n].el,
+      h('p.compare__label', { text: 'שלכם' }), mine.el,
+      h('p.compare__shown', { html: `מוצג: <b><bdi dir="ltr">${res.error ? 'באג' : shown}</bdi></b> · היעד: <b>${3 * n + 1}</b>` }),
+    ]));
+  }
+  benchEl.innerHTML = '';
+  for (let n = 1; n <= 9; n++) {
+    const { res, ok } = check.bench[n];
+    const shown = res.output.length ? res.output[res.output.length - 1].value : '–';
+    benchEl.appendChild(h('div.tcase' + (ok ? '.is-ok' : '.is-bad'), { html: `<b><bdi dir="ltr">n = ${n}</bdi></b><span>${res.error ? 'באג' : res.cells.size + ' ריבועים'}</span><span>מוצג: <bdi dir="ltr">${res.error ? '–' : shown}</bdi></span>${icon(ok ? 'check' : 'x')}` }));
+  }
+}
+
+function renderChecklist() {
+  checklistEl.innerHTML = '';
+  CHECKLIST.forEach((text, i) => {
+    const auto = i < 4 ? check.items[i] : L.explain.trim().length >= 20;
+    const box = h('input', { type: 'checkbox', checked: !!L.ticks[i] });
+    box.addEventListener('change', () => { L.ticks[i] = box.checked; save(); renderChecklist(); });
+    checklistEl.appendChild(h('li.checkitem' + (L.ticks[i] ? '.is-on' : ''), {}, [
+      h('label', {}, [box, h('span', { text: text })]),
+      h('span.checkitem__auto' + (auto ? '.is-ok' : ''), { text: i < 4 ? (auto ? 'המכונה בדקה: מתקיים' : 'המכונה בדקה: עדיין לא') : (auto ? 'יש הסבר' : 'כתבו הסבר למטה') }),
+    ]));
+  });
+  renderSubmit();
+}
+
+function renderSubmit() {
+  const all = CHECKLIST.every((_, i) => L.ticks[i]);
+  submitEl.innerHTML = '';
+  submitEl.append(...[
+    all ? null : h('p.muted', { text: 'עוד לא כל הסעיפים מסומנים – אפשר להגיש בכל זאת, אבל כדאי לבדוק קודם.' }),
+    h('h3.panel__title', { text: 'הגשה' }),
+    h('div.submit__btns', {}, [
+      h('button.btn', { type: 'button', html: `${icon('share')}<span>העתיקו את קישור האלגוריתם</span>`, onclick: () => shareText('קישור השיתוף', machine.shareUrl()) }),
+      h('button.btn', { type: 'button', html: `${icon('download')}<span>הורידו תמונה n=3</span>`, onclick: () => downloadImage(3) }),
+      h('button.btn', { type: 'button', html: `${icon('download')}<span>הורידו תמונה n=6</span>`, onclick: () => downloadImage(6) }),
+      h('button.btn', { type: 'button', html: `${icon('copy')}<span>העתיקו את ההסבר</span>`, onclick: () => shareText('ההסבר', L.explain, { multiline: true }) }),
+    ]),
+    h('p.muted', { text: 'בטופס היציאה הדביקו את הקישור, העלו את שתי התמונות והדביקו את ההסבר.' }),
+    L.finished ? stationDone(8, 'השרטוט עובד לכל n. רשמו את מילת הקוד ומלאו את שורה 8 בדרכון.') : null,
+    L.finished
+      ? h('div.codeword', { html: `<span>מילת הקוד</span><b>${CODE_WORD}</b>` })
+      : h('button.btn.btn--primary.btn--big', { type: 'button', html: `${icon('flag')}<span>שלחתי את הטופס – הציגו את מילת הקוד</span>`, onclick: () => { L.finished = true; save(); markDone(8); renderSubmit(); } }),
+
+  ].filter(Boolean));
+}
+
+// The run for n as a PNG, drawn from the interpreter (replaces a screenshot).
+function downloadImage(n) {
+  const res = runFor(L.program, n);
+  const cell = 40;
+  const pad = 30;
+  const c = document.createElement('canvas');
+  c.width = pad + ST8_COLS * cell + 20;
+  c.height = pad + ST8_ROWS * cell + 70;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.font = '700 14px Heebo, Arial'; g.fillStyle = '#4A4A4A'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 1; i <= ST8_COLS; i++) g.fillText(String(i), pad + (i - 0.5) * cell, pad / 2);
+  for (let i = 1; i <= ST8_ROWS; i++) g.fillText(String(i), pad / 2, pad + (i - 0.5) * cell);
+  for (let r = 1; r <= ST8_ROWS; r++) for (let col = 1; col <= ST8_COLS; col++) {
+    const color = res.cells.get(r + ',' + col);
+    if (color) { g.fillStyle = COLOR_HEX[color]; g.fillRect(pad + (col - 1) * cell, pad + (r - 1) * cell, cell, cell); }
+    g.strokeStyle = '#D6D9D7'; g.strokeRect(pad + (col - 1) * cell + 0.5, pad + (r - 1) * cell + 0.5, cell, cell);
+  }
+  g.fillStyle = '#1A1A1A'; g.font = '700 20px Heebo, Arial'; g.textAlign = 'right'; g.direction = 'rtl';
+  const shown = res.output.length ? res.output[res.output.length - 1].value : '–';
+  g.fillText(`תחנה 8 · n=${n} · מוצג: ${res.error ? 'באג' : shown}`, c.width - 10, c.height - 30);
+  const a = document.createElement('a');
+  a.download = `station8-n${n}.png`;
+  a.href = c.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('התמונה הורדה');
+}
+
+function rubricTable() {
+  const rows = [
+    ['א. נכונות הפלט (9)', 'א1. ציור נכון בשתי הריצות (6)', '6 נק׳: בריצות n=3 ו-n=6 מצוירים בדיוק n ריבועים בשורה אחת, בלי ריבועים חסרים או עודפים.', '3 נק׳: הציור נכון באחת משתי הריצות בלבד.', '1 נק׳: בשתי הריצות מספר הריבועים שונה מ-n, או שהריבועים אינם בשורה.'],
+    ['א. נכונות הפלט', 'א2. הצגת החוק (3)', '3 נק׳: המספר שמוצג מחושב מ-n באלגוריתם (3n+1) ונכון בשתי הריצות (10 ו-19).', '2 נק׳: המספר נכון בריצה אחת בלבד (למשל כי נכתב כמספר קבוע ולא חושב מ-n).', '1 נק׳: המספר שגוי בשתי הריצות.'],
+    ['ב. מבנה אלגוריתמי (8)', 'ב1. שימוש בחזרה (4)', '4 נק׳: כל הריבועים מונחים בתוך כרטיס חזרה אחד שחוזר n פעמים, ואין כרטיסי "הנח ריבוע" מועתקים מחוץ לו.', '2 נק׳: יש כרטיס חזרה, אבל מספר החזרות הוא מספר קבוע ולא n, או שחלק מהריבועים מונחים בכרטיסים מועתקים מחוץ לחזרה.', '1 נק׳: אין חזרה – כל ריבוע מונח בכרטיס נפרד.'],
+    ['ב. מבנה אלגוריתמי', 'ב2. תנאי לצבעים מתחלפים (4)', '4 נק׳: תנאי שתלוי במספר הסיבוב (למשל "אם מספר הסיבוב אי-זוגי") קובע את הצבע, והצבעים מתחלפים נכון בשתי הריצות.', '2 נק׳: יש תנאי שתלוי במספר הסיבוב, אבל באחת הריצות יש שני ריבועים צמודים באותו צבע.', '1 נק׳: אין תנאי באלגוריתם – הצבע נקבע בלי תלות במספר הסיבוב.'],
+    ['ג. הסבר (3)', 'ג1. קישור בין האלגוריתם לחוק (3)', '3 נק׳: ההסבר מציין את כרטיס החזרה ואת כרטיס "הצג" עם 3n+1, ולכל אחד מסביר מה n מייצג בו (מספר הריבועים; מספר השלב בתבנית הגפרורים).', '2 נק׳: ההסבר מציין את שני הכרטיסים בלי להסביר מה n מייצג, או מסביר רק אחד מהם.', '1 נק׳: ההסבר לא מפנה לכרטיסים מסוימים באלגוריתם.'],
+  ];
+  const fmt = (s) => escHTML(s).replace(/(3n\+1|n=\d)/g, '<bdi dir="ltr">$1</bdi>');
+  return h('div.rubric__wrap', { html: `<table class="trace rubric__table"><thead><tr><th scope="col">ממד</th><th scope="col">קריטריון (ניקוד מרבי)</th><th scope="col">רמה מיטבית</th><th scope="col">רמת ביניים</th><th scope="col">רמה נמוכה</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i < 2 ? `<th scope="row">${fmt(c)}</th>` : `<td>${fmt(c)}</td>`)).join('')}</tr>`).join('')}</tbody></table>` });
+}
+
+function renderAll() { renderMissions(); renderBench(); renderChecklist(); }
+renderAll();
+
+return {  };
+});
+__def("core/programs.js", function () {
+// Canonical algorithms from Part B (stations 5–8), used by the tests, the link generator and the target images.
+
+const step = () => ({ c: 'step' });
+const right = () => ({ c: 'right' });
+const left = () => ({ c: 'left' });
+const place = () => ({ c: 'place' });
+const next = () => ({ c: 'next' });
+const color = (v) => ({ c: 'color', v });
+const repeat = (x, b) => ({ c: 'repeat', x: Array.isArray(x) ? x : [x], b });
+const iff = (k, t, e = []) => ({ c: 'if', k, t, e });
+const show = (x) => ({ c: 'show', x });
+const even = (a) => ({ t: 'even', a });
+const odd = (a) => ({ t: 'odd', a });
+const le = (a, b) => ({ t: 'le', a, b });
+const hl = (card) => ({ ...card, h: true }); // highlighted ("פנס")
+const hlElse = (card) => ({ ...card, he: true }); // "אחרת" label highlighted
+
+const ROW_PLUS_COL = ['row', '+', 'col'];
+
+// ---- Station 6 ----
+const st6a = (times = 4) => [
+  repeat(times, [
+    repeat('row', [place(), step()]),
+    next(),
+  ]),
+];
+
+const st6b = () => [
+  repeat(5, [show([3, '*', 'round', '+', 1])]),
+];
+
+const st6c = (cond = even(ROW_PLUS_COL)) => [
+  repeat(4, [
+    repeat(4, [
+      iff(cond, [place()]),
+      step(),
+    ]),
+    next(),
+  ]),
+];
+
+// ---- Station 7 ----
+const door1 = { buggy: () => st6a(3), fixed: () => st6a(4) };
+const door2 = { buggy: () => st6c(odd(ROW_PLUS_COL)), fixed: () => st6c(even(ROW_PLUS_COL)) };
+const door3 = {
+  buggy: () => [
+    repeat(6, [
+      iff(odd(['round']), [color('orange')], [color('gray'), place(), step()]),
+    ]),
+  ],
+  // correct fix 1: move the two cards out of "אחרת" to after the condition, still inside the repeat
+  fixed: () => [
+    repeat(6, [
+      iff(odd(['round']), [color('orange')], [color('gray')]),
+      place(),
+      step(),
+    ]),
+  ],
+  // correct fix 2: add the two cards inside "אם" too
+  fixed2: () => [
+    repeat(6, [
+      iff(odd(['round']), [color('orange'), place(), step()], [color('gray'), place(), step()]),
+    ]),
+  ],
+};
+const door4 = {
+  buggy: () => [
+    repeat(4, [
+      repeat(4, [
+        iff(le(['row'], ['col']), [place()]),
+        step(),
+      ]),
+      next(),
+    ]),
+  ],
+  fixed: () => [
+    repeat(4, [
+      repeat(4, [
+        iff(le(['col'], ['row']), [place()]),
+        step(),
+      ]),
+      next(),
+    ]),
+  ],
+};
+
+// Track א׳ ("פנס") variants: 2–3 highlighted cards, one of which holds the bug (pending Roee's approval).
+const door1Lamp = () => [
+  hl(repeat(3, [
+    hl(repeat('row', [place(), step()])),
+    hl(next()),
+  ])),
+];
+const door2Lamp = () => [
+  repeat(4, [
+    repeat(4, [
+      hl(iff(odd(ROW_PLUS_COL), [hl(place())])),
+      hl(step()),
+    ]),
+    next(),
+  ]),
+];
+const door3Lamp = () => [
+  repeat(6, [
+    hlElse(iff(odd(['round']), [color('orange')], [color('gray'), hl(place()), hl(step())])),
+  ]),
+];
+
+// ---- Station 8 ----
+const st8Start = () => [place(), step()];
+const st8Sample = () => [
+  repeat('n', [
+    iff(odd(['round']), [color('orange')], [color('gray')]),
+    place(),
+    step(),
+  ]),
+  show([3, '*', 'n', '+', 1]),
+];
+
+// ---- Station 5 floor programs (6×6) – must match the target cards of the St5 kit ----
+const steps = (k) => Array.from({ length: k }, step);
+const st5Cards = [
+  { name: '1 שורה מלאה', program: [repeat(5, [place(), step()]), place()],
+    cells: [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6]] },
+  { name: '2 ארבע פינות', program: [repeat(4, [place(), ...steps(4), right()])],
+    cells: [[1, 1], [1, 5], [5, 1], [5, 5]] },
+  { name: '3 מסגרת 3×3', program: [repeat(4, [place(), step(), place(), step(), right()])],
+    cells: [[1, 1], [1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2], [3, 3]] },
+  { name: '4 מדרגות', program: [repeat(4, [place(), step(), right(), place(), step(), left()])],
+    cells: [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [4, 5]] },
+  { name: '5 אלכסון', program: [repeat(5, [place(), step(), right(), step(), left()]), place()],
+    cells: [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6]] },
+  { name: '6 מסגרת מקווקוות', program: [repeat(4, [place(), step(), step(), place(), step(), step(), right()])],
+    cells: [[1, 1], [1, 3], [1, 5], [3, 1], [3, 5], [5, 1], [5, 3], [5, 5]] },
+  { name: 'אתגר מסגרת גדולה', program: [repeat(4, [repeat(4, [place(), step()]), right()])],
+    cells: (() => {
+      const out = [];
+      for (let r = 1; r <= 5; r++) for (let c = 1; c <= 5; c++) if (r === 1 || r === 5 || c === 1 || c === 5) out.push([r, c]);
+      return out;
+    })() },
+];
+
+// ---- The links of section 1.6 ----
+// id: file-safe identifier; title: Hebrew name for Roee's link list.
+const LINKS = [
+  { id: 'st6-a', title: 'תחנה 6 – אלגוריתם א׳ – מדרגות', mode: 'run', rows: 6, cols: 6, n: 1, program: st6a },
+  { id: 'st6-b', title: 'תחנה 6 – אלגוריתם ב׳ – החוק מתחנה 1', mode: 'run', rows: 6, cols: 6, n: 1, program: st6b },
+  { id: 'st6-c', title: 'תחנה 6 – אלגוריתם ג׳ – לוח שחמט', mode: 'run', rows: 6, cols: 6, n: 1, program: st6c },
+  { id: 'st7-door1', title: 'תחנה 7 – דלת 1 – מדרגות', mode: 'fix', rows: 6, cols: 6, n: 1, program: door1.buggy },
+  { id: 'st7-door2', title: 'תחנה 7 – דלת 2 – לוח שחמט', mode: 'fix', rows: 6, cols: 6, n: 1, program: door2.buggy },
+  { id: 'st7-door3', title: 'תחנה 7 – דלת 3 – שורה בצבעים מתחלפים', mode: 'fix', rows: 8, cols: 8, n: 1, program: door3.buggy },
+  { id: 'st7-door4', title: 'תחנה 7 – דלת 4 – משולש (מסלול ב׳)', mode: 'fix', rows: 6, cols: 6, n: 1, program: door4.buggy },
+  { id: 'st7-door1-lamp', title: 'תחנה 7 – דלת 1 – מסלול א׳ (פנס)', mode: 'fix', rows: 6, cols: 6, n: 1, program: door1Lamp },
+  { id: 'st7-door2-lamp', title: 'תחנה 7 – דלת 2 – מסלול א׳ (פנס)', mode: 'fix', rows: 6, cols: 6, n: 1, program: door2Lamp },
+  { id: 'st7-door3-lamp', title: 'תחנה 7 – דלת 3 – מסלול א׳ (פנס)', mode: 'fix', rows: 8, cols: 8, n: 1, program: door3Lamp },
+  { id: 'st8', title: 'תחנה 8 – מצב בנייה', mode: 'build', rows: 10, cols: 10, n: 1, program: st8Start },
+];
+
+// ======================================================================
+// Station content used by the station apps (Hebrew from Part B, or listed in HEBREW_ADDED.md).
+// ======================================================================
+
+// ---- Station 6: the three levels of the prediction game ----
+const LEVELS = [
+  {
+    id: 'a', letter: 'א׳', title: 'מדרגות', kind: 'grid', rows: 6, cols: 6, program: st6a,
+    trace: { question: 'כמה ריבועים יונחו בכל שורה?', rows: [1, 2, 3, 4] },
+    ruleCard: (p) => p[0].b[0],
+    ruleAnswer: '"חזור (מספר השורה) פעמים"',
+  },
+  {
+    id: 'b', letter: 'ב׳', title: 'החוק מתחנה 1', kind: 'output', rows: 6, cols: 6, program: st6b,
+    trace: { question: 'מה יוצג בכל סיבוב?', rounds: [1, 2, 3, 4, 5] },
+    choices: ['4, 7, 10, 13, 16', '3, 6, 9, 12, 15', '1, 4, 7, 10, 13', '4, 8, 12, 16, 20'],
+    correctChoice: 0,
+    ruleCard: (p) => p[0].b[0],
+    ruleAnswer: '"הצג"',
+  },
+  {
+    id: 'c', letter: 'ג׳', title: 'לוח שחמט', kind: 'grid', rows: 6, cols: 6, program: st6c,
+    trace: { question: 'כמה ריבועים יונחו בכל שורה?', rows: [1, 2, 3, 4] },
+    ruleCard: (p) => p[0].b[0].b[0],
+    ruleAnswer: 'התנאי',
+  },
+];
+
+// ---- Station 7: the doors of the escape room ----
+// trace cells: a string is given; {a: answer, choices?} is for the student to fill.
+const DOORS = [
+  {
+    num: 1, title: 'מדרגות', rows: 6, cols: 6,
+    buggy: door1.buggy, lamp: door1Lamp, fixed: door1.fixed,
+    lock: { question: 'כמה ריבועים יש בציור?', code: '10' },
+    trace: {
+      head: ['סיבוב החזרה החיצונית', 'השורה של הרובוט', 'כמה ריבועים מונחים בסיבוב'],
+      rows: [['1', '1', '1'], ['2', '2', { a: '2' }], ['3', { a: '3' }, { a: '3' }]],
+      after: 'אחרי הסיבוב השלישי האלגוריתם נגמר. כמה סיבובים צריך כדי להגיע לשורה 4?',
+    },
+    options: [
+      { text: 'לשנות את החזרה החיצונית ל"חזור 4 פעמים" – כי צריך 4 שורות של מדרגות.', program: door1.fixed, correct: true },
+      { text: 'לשנות את החזרה הפנימית ל"חזור (מספר השורה של הרובוט + 1) פעמים" – כדי שבכל שורה יהיה עוד ריבוע.', program: () => [repeat(3, [repeat(['row', '+', 1], [place(), step()]), next()])], correct: false },
+      { text: 'לשנות את החזרה החיצונית ל"חזור 10 פעמים" – כי בציור המטרה יש 10 ריבועים.', program: () => st6a(10), correct: false },
+    ],
+  },
+  {
+    num: 2, title: 'לוח שחמט', rows: 6, cols: 6,
+    buggy: door2.buggy, lamp: door2Lamp, fixed: door2.fixed,
+    lock: { question: 'מספרי העמודות הצבועות בשורה 1, בלי רווח.', code: '13' },
+    trace: {
+      head: ['שורה 1, עמודה', 'שורה + עמודה', 'זוגי או אי-זוגי?', 'יונח ריבוע?'],
+      rows: [
+        ['1', '2', 'זוגי', 'לא'],
+        ['2', '3', { a: 'אי-זוגי', choices: ['זוגי', 'אי-זוגי'] }, { a: 'כן', choices: ['כן', 'לא'] }],
+        ['3', { a: '4' }, 'זוגי', { a: 'לא', choices: ['כן', 'לא'] }],
+        ['4', { a: '5' }, { a: 'אי-זוגי', choices: ['זוגי', 'אי-זוגי'] }, { a: 'כן', choices: ['כן', 'לא'] }],
+      ],
+      after: 'בתמונת היעד המשבצת של שורה 1, עמודה 1 צבועה. מה צריך להיות התנאי?',
+    },
+    options: [
+      { text: 'לשנות את התנאי ל"אם (שורה + עמודה) זוגי" – כי בשורה 1 צריך לצבוע את עמודה 1.', program: door2.fixed, correct: true },
+      { text: 'לשנות את התנאי ל"אם מספר השורה אי-זוגי" – כי השורה הראשונה מתחילה בריבוע.', program: () => st6c(odd(['row'])), correct: false },
+      { text: 'להוציא את "הנח ריבוע" מתוך התנאי אל אחריו – כדי שהריבוע יונח תמיד.', program: () => [repeat(4, [repeat(4, [iff(odd(ROW_PLUS_COL), []), place(), step()]), next()])], correct: false },
+    ],
+  },
+  {
+    num: 3, title: 'שורה בצבעים מתחלפים', rows: 8, cols: 8,
+    buggy: door3.buggy, lamp: door3Lamp, fixed: door3.fixed,
+    lock: { question: 'מספר הריבועים הכתומים ואחריו מספר האפורים.', code: '33' },
+    afterOpen: 'שני אלגוריתמים שונים – אותו ציור. זוכרים את תחנה 2?',
+    trace: {
+      head: ['מספר הסיבוב', 'אי-זוגי?', 'הצבע שנבחר', 'הונח ריבוע?'],
+      rows: [
+        ['1', 'כן', 'כתום', 'לא'],
+        ['2', 'לא', 'אפור', { a: 'כן', choices: ['כן', 'לא'] }],
+        ['3', { a: 'כן', choices: ['כן', 'לא'] }, { a: 'כתום', choices: ['כתום', 'אפור'] }, { a: 'לא', choices: ['כן', 'לא'] }],
+        ['4', { a: 'לא', choices: ['כן', 'לא'] }, { a: 'אפור', choices: ['כתום', 'אפור'] }, { a: 'כן', choices: ['כן', 'לא'] }],
+      ],
+      after: 'ריבוע מונח רק בסיבובים הזוגיים. איפה צריכים להיות "הנח ריבוע" ו"צעד קדימה" כדי שיתבצעו בכל סיבוב?',
+    },
+    options: [
+      { text: 'להוציא את "הנח ריבוע" ו"צעד קדימה" מתוך "אחרת" אל אחרי התנאי, עדיין בתוך החזרה.', program: door3.fixed, correct: true },
+      { text: 'להוסיף "הנח ריבוע" ו"צעד קדימה" גם בתוך "אם", אחרי "בחר צבע: כתום".', program: door3.fixed2, correct: true },
+      { text: 'להעביר את "הנח ריבוע" ו"צעד קדימה" מתוך "אחרת" אל תוך "אם".', program: () => [repeat(6, [iff(odd(['round']), [color('orange'), place(), step()], [color('gray')])])], correct: false },
+    ],
+  },
+  {
+    num: 4, title: 'משולש', rows: 6, cols: 6, trackB: true,
+    buggy: door4.buggy, fixed: door4.fixed,
+    lamp: () => [repeat(4, [repeat(4, [hl(iff(le(['row'], ['col']), [hl(place())])), hl(step())]), next()])],
+    lock: { question: 'מספר הריבועים בשורה 1 ואחריו מספר הריבועים בשורה 4.', code: '14' },
+    trace: {
+      head: ['שורה 1, עמודה', 'השורה קטנה מהעמודה או שווה לה?', 'יונח ריבוע?'],
+      rows: [['1', 'כן', 'כן'], ['2', { a: 'כן', choices: ['כן', 'לא'] }, { a: 'כן', choices: ['כן', 'לא'] }], ['4', { a: 'כן', choices: ['כן', 'לא'] }, { a: 'כן', choices: ['כן', 'לא'] }]],
+      after: 'בתמונת היעד בשורה 1 יש ריבוע אחד בלבד. מה הוחלף בתנאי?',
+    },
+    options: [
+      { text: 'לשנות את התנאי ל"אם העמודה קטנה מהשורה או שווה לה" – השורה והעמודה הוחלפו.', program: door4.fixed, correct: true },
+      { text: 'לשנות את התנאי ל"אם השורה קטנה מהעמודה" – בלי "או שווה".', program: () => [repeat(4, [repeat(4, [iff({ t: 'lt', a: ['row'], b: ['col'] }, [place()]), step()]), next()])], correct: false },
+      { text: 'לשנות את החזרה הפנימית ל"חזור (מספר השורה של הרובוט) פעמים".', program: () => [repeat(4, [repeat('row', [iff(le(['row'], ['col']), [place()]), step()]), next()])], correct: false },
+    ],
+  },
+];
+
+return { step, right, left, place, next, color, repeat, iff, show, even, odd, le, hl, hlElse, st6a, st6b, st6c, door1, door2, door3, door4, door1Lamp, door2Lamp, door3Lamp, st8Start, st8Sample, st5Cards, LINKS, LEVELS, DOORS };
+});
+__def("core/st8check.js", function () {
+// Station 8 checks: the five checklist items of Part B (items 1–4 are checked by running the algorithm) and the test bench.
+const { runProgram, walk } = __req("core/interpreter.js");
+
+const ST8_ROWS = 10;
+const ST8_COLS = 10;
+
+const sortedCells = (cells) => [...cells.entries()]
+  .map(([k, color]) => { const [r, c] = k.split(',').map(Number); return { r, c, color }; })
+  .sort((a, b) => a.r - b.r || a.c - b.c);
+
+function runFor(program, n) {
+  return runProgram(program, { rows: ST8_ROWS, cols: ST8_COLS, n });
+}
+
+// n squares in one row
+function squaresOk(res, n) {
+  if (res.error) return false;
+  const cells = sortedCells(res.cells);
+  return cells.length === n && cells.every((x) => x.r === cells[0].r);
+}
+// the colors alternate and the first square is orange
+function colorsOk(res) {
+  if (res.error) return false;
+  const cells = sortedCells(res.cells);
+  return cells.length > 0 && cells.every((x, i) => x.color === (i % 2 === 0 ? 'orange' : 'gray'));
+}
+// the number shown (the last one) is 3n+1
+function shownOk(res, n) {
+  return !res.error && res.output.length > 0 && res.output[res.output.length - 1].value === 3 * n + 1;
+}
+// every "הנח ריבוע" sits inside one and the same "חזור" card
+function oneRepeatOk(program) {
+  const places = [];
+  const visit = (list, repeats) => {
+    for (const card of list) {
+      if (card.c === 'place') places.push(new Set(repeats));
+      if (card.c === 'repeat') visit(card.b, [...repeats, card]);
+      if (card.c === 'if') { visit(card.t, repeats); visit(card.e, repeats); }
+    }
+  };
+  visit(program, []);
+  if (!places.length) return false;
+  return [...places[0]].some((rep) => places.every((s) => s.has(rep)));
+}
+function usesN(program) {
+  let found = false;
+  walk(program, (card) => { if (card.c === 'repeat' && Array.isArray(card.x) && card.x.length === 1 && card.x[0] === 'n') found = true; });
+  return found;
+}
+
+function checkSt8(program) {
+  const bench = {};
+  for (let n = 1; n <= 9; n++) {
+    const res = runFor(program, n);
+    bench[n] = { res, ok: squaresOk(res, n) && colorsOk(res) && shownOk(res, n) };
+  }
+  const r3 = bench[3].res;
+  const r6 = bench[6].res;
+  return {
+    items: [
+      squaresOk(r3, 3) && squaresOk(r6, 6),
+      oneRepeatOk(program),
+      colorsOk(r3) && colorsOk(r6),
+      shownOk(r3, 3) && shownOk(r6, 6),
+    ],
+    bench,
+  };
+}
+
+return { ST8_ROWS, ST8_COLS, runFor, squaresOk, colorsOk, shownOk, oneRepeatOk, usesN, checkSt8 };
+});
+__def("core/interpreter.js", function () {
+// The Algorithm Machine – interpreter (pure logic, no DOM).
+// Used by the app (inlined into index.html by build.mjs) and by the Node tests.
+//
+// Program model (also the share-link format):
+//   {c:'step'} {c:'right'} {c:'left'} {c:'place'} {c:'next'}
+//   {c:'color', v:'black'|'orange'|'gray'|null}
+//   {c:'repeat', x:Expr, b:[cards]}
+//   {c:'if', k:Cond, t:[cards], e:[cards]}
+//   {c:'show', x:Expr}
+// Expr: array alternating operands and operators, e.g. [3,'*','round','+',1].
+//   operands: whole numbers, 'n', 'row', 'col', 'round'; operators: '+', '-', '*'.
+//   null or [] means "missing value".
+// Cond: {t:'even'|'odd', a:Expr} or {t:'lt'|'gt'|'eq'|'le', a:Expr, b:Expr}.
+// In memory a card may also carry h:true (highlighted) and he:true (its "else" label highlighted).
+
+const MAX_STEPS = 10000;
+const COLORS = ['black', 'orange', 'gray'];
+const OPERANDS = ['n', 'row', 'col', 'round'];
+const OPS = ['+', '-', '*'];
+const COND_TYPES = ['even', 'odd', 'lt', 'gt', 'eq', 'le'];
+const CARD_TYPES = ['step', 'right', 'left', 'place', 'color', 'repeat', 'if', 'next', 'show'];
+
+// Directions: 0 = toward higher column numbers, 1 = toward higher row numbers (down), 2, 3.
+const DR = [0, 1, 0, -1];
+const DC = [1, 0, -1, 0];
+
+class RunError extends Error {
+  constructor(code, card, extra = {}) {
+    super(code);
+    this.code = code; // 'offGrid' | 'missing' | 'tooLong' | 'noRound'
+    this.card = card;
+    Object.assign(this, extra);
+  }
+}
+
+// ---------- expressions and conditions ----------
+
+function isMissingExpr(x) {
+  return !Array.isArray(x) || x.length === 0;
+}
+
+function exprUses(x, name) {
+  return Array.isArray(x) && x.some((t, i) => i % 2 === 0 && t === name);
+}
+
+function operandValue(t, env, card) {
+  if (typeof t === 'number') return t;
+  if (t === 'n') return env.n;
+  if (t === 'row') return env.row;
+  if (t === 'col') return env.col;
+  if (t === 'round') {
+    if (env.round == null) throw new RunError('noRound', card);
+    return env.round;
+  }
+  throw new RunError('missing', card);
+}
+
+// Standard precedence: × before + and −.
+function evalExpr(x, env, card) {
+  if (isMissingExpr(x) || x.length % 2 === 0) throw new RunError('missing', card);
+  const sums = [operandValue(x[0], env, card)];
+  const signs = [1];
+  for (let i = 1; i < x.length; i += 2) {
+    const op = x[i];
+    const v = operandValue(x[i + 1], env, card);
+    if (op === '*') sums[sums.length - 1] *= v;
+    else if (op === '+') { sums.push(v); signs.push(1); }
+    else if (op === '-') { sums.push(v); signs.push(-1); }
+    else throw new RunError('missing', card);
+  }
+  return sums.reduce((acc, v, i) => acc + signs[i] * v, 0);
+}
+
+function evalCond(k, env, card) {
+  if (!k || !COND_TYPES.includes(k.t)) throw new RunError('missing', card);
+  const a = evalExpr(k.a, env, card);
+  if (k.t === 'even') return a % 2 === 0;
+  if (k.t === 'odd') return Math.abs(a % 2) === 1;
+  const b = evalExpr(k.b, env, card);
+  if (k.t === 'lt') return a < b;
+  if (k.t === 'gt') return a > b;
+  if (k.t === 'eq') return a === b;
+  return a <= b; // 'le'
+}
+
+// ---------- execution ----------
+
+function newState({ rows = 6, cols = 6, n = 1 } = {}) {
+  return {
+    rows, cols, n,
+    row: 1, col: 1, dir: 0,
+    color: 'black',
+    cells: new Map(), // "row,col" -> color
+    output: [], // {round, value}
+    rounds: [], // round numbers of the enclosing repeats, innermost last
+    steps: 0,
+  };
+}
+
+function currentRound(st) {
+  return st.rounds.length ? st.rounds[st.rounds.length - 1] : null;
+}
+
+function env(st) {
+  return { n: st.n, row: st.row, col: st.col, round: currentRound(st) };
+}
+
+function* execList(list, st) {
+  for (const card of list) yield* execCard(card, st);
+}
+
+function* execCard(card, st) {
+  st.steps++;
+  if (st.steps > MAX_STEPS) throw new RunError('tooLong', card);
+  switch (card.c) {
+    case 'step': {
+      const r = st.row + DR[st.dir];
+      const c = st.col + DC[st.dir];
+      if (r < 1 || r > st.rows || c < 1 || c > st.cols) throw new RunError('offGrid', card, { at: { row: r, col: c } });
+      st.row = r; st.col = c;
+      yield { card };
+      return;
+    }
+    case 'right': st.dir = (st.dir + 1) % 4; yield { card }; return;
+    case 'left': st.dir = (st.dir + 3) % 4; yield { card }; return;
+    case 'place': st.cells.set(st.row + ',' + st.col, st.color); yield { card }; return;
+    case 'color':
+      if (!COLORS.includes(card.v)) throw new RunError('missing', card);
+      st.color = card.v; yield { card }; return;
+    case 'next': {
+      if (st.row + 1 > st.rows) throw new RunError('offGrid', card, { at: { row: st.row + 1, col: 1 } });
+      st.row += 1; st.col = 1; st.dir = 0;
+      yield { card };
+      return;
+    }
+    case 'show': {
+      const value = evalExpr(card.x, env(st), card);
+      st.output.push({ round: currentRound(st), value });
+      yield { card };
+      return;
+    }
+    case 'repeat': {
+      const count = evalExpr(card.x, env(st), card); // evaluated once, when the card starts
+      yield { card, count };
+      st.rounds.push(0);
+      for (let k = 1; k <= count; k++) {
+        st.rounds[st.rounds.length - 1] = k;
+        yield* execList(card.b || [], st);
+      }
+      st.rounds.pop(); // on an error the stack is kept, so the status line shows where it stopped
+      return;
+    }
+    case 'if': {
+      const holds = evalCond(card.k, env(st), card);
+      yield { card, holds };
+      yield* execList(holds ? card.t || [] : card.e || [], st);
+      return;
+    }
+    default:
+      throw new RunError('missing', card);
+  }
+}
+
+// Step-by-step run. next() executes one card and returns
+// {card, count?, holds?, round, done:false} or {done:true, error?}.
+function createRun(program, opts) {
+  const state = newState(opts);
+  const gen = execList(program, state);
+  let finished = null;
+  return {
+    state,
+    next() {
+      if (finished) return finished;
+      try {
+        const r = gen.next();
+        if (r.done) return (finished = { done: true });
+        // round shown for this card: the innermost repeat that contains it
+        return { ...r.value, done: false };
+      } catch (err) {
+        if (!(err instanceof RunError)) throw err;
+        return (finished = { done: true, error: err });
+      }
+    },
+    get finished() { return !!finished; },
+  };
+}
+
+function runProgram(program, opts) {
+  const run = createRun(program, opts);
+  let r;
+  do { r = run.next(); } while (!r.done);
+  const st = run.state;
+  return {
+    cells: st.cells,
+    output: st.output,
+    error: r.error || null,
+    robot: { row: st.row, col: st.col, dir: st.dir },
+    steps: st.steps,
+  };
+}
+
+// ---------- program utilities ----------
+
+function children(card) {
+  if (card.c === 'repeat') return [card.b];
+  if (card.c === 'if') return [card.t, card.e];
+  return [];
+}
+
+// Pre-order walk: fn(card, index)
+function walk(program, fn) {
+  let i = 0;
+  const visit = (list) => {
+    for (const card of list) {
+      fn(card, i++);
+      for (const ch of children(card)) visit(ch);
+    }
+  };
+  visit(program);
+}
+
+function programUses(program, name) {
+  let used = false;
+  walk(program, (card) => {
+    if (exprUses(card.x, name)) used = true;
+    if (card.k && (exprUses(card.k.a, name) || exprUses(card.k.b, name))) used = true;
+  });
+  return used;
+}
+
+function cleanExpr(x) {
+  if (!Array.isArray(x) || x.length === 0 || x.length % 2 === 0 || x.length > 15) return null;
+  for (let i = 0; i < x.length; i++) {
+    const t = x[i];
+    if (i % 2 === 0) {
+      if (!(Number.isInteger(t) && t >= 0 && t <= 1000) && !OPERANDS.includes(t)) return null;
+    } else if (!OPS.includes(t)) return null;
+  }
+  return x.slice();
+}
+
+function cleanCond(k) {
+  if (!k || typeof k !== 'object' || !COND_TYPES.includes(k.t)) return null;
+  const out = { t: k.t, a: cleanExpr(k.a) };
+  if (k.t !== 'even' && k.t !== 'odd') out.b = cleanExpr(k.b);
+  return out;
+}
+
+// Validate an untrusted program (from a link) and return a clean copy without highlight flags.
+function cleanProgram(list, depth = 0) {
+  if (!Array.isArray(list) || depth > 12) throw new Error('bad program');
+  return list.map((card) => {
+    if (!card || !CARD_TYPES.includes(card.c)) throw new Error('bad card');
+    switch (card.c) {
+      case 'color': return { c: 'color', v: COLORS.includes(card.v) ? card.v : null };
+      case 'repeat': return { c: 'repeat', x: cleanExpr(card.x), b: cleanProgram(card.b || [], depth + 1) };
+      case 'if': return { c: 'if', k: cleanCond(card.k), t: cleanProgram(card.t || [], depth + 1), e: cleanProgram(card.e || [], depth + 1) };
+      case 'show': return { c: 'show', x: cleanExpr(card.x) };
+      default: return { c: card.c };
+    }
+  });
+}
+
+// Highlights as pre-order card indices; "5e" marks the "else" label of card 5.
+function getHighlights(program) {
+  const out = [];
+  walk(program, (card, i) => {
+    if (card.h) out.push(i);
+    if (card.he) out.push(i + 'e');
+  });
+  return out;
+}
+
+function applyHighlights(program, highlights) {
+  const set = new Set((highlights || []).map(String));
+  walk(program, (card, i) => {
+    if (set.has(String(i))) card.h = true;
+    if (set.has(i + 'e') && card.c === 'if') card.he = true;
+  });
+  return program;
+}
+
+return { MAX_STEPS, COLORS, OPERANDS, OPS, COND_TYPES, CARD_TYPES, RunError, isMissingExpr, exprUses, evalExpr, evalCond, newState, currentRound, createRun, runProgram, children, walk, programUses, cleanProgram, getHighlights, applyHighlights };
+});
+__def("core/labels.js", function () {
+// Hebrew display text for cards, values and conditions, plus every UI message.
+// Functions return HTML (with <bdi> isolation for numbers, n and formulas); toText() strips the tags.
+
+const COLOR_NAMES = { black: 'שחור', orange: 'כתום', gray: 'אפור' };
+const COLOR_HEX = { black: '#1A1A1A', orange: '#F59E0B', gray: '#6B7280' };
+
+const CARD_NAMES = {
+  step: 'צעד קדימה',
+  right: 'פנה ימינה',
+  left: 'פנה שמאלה',
+  place: 'הנח ריבוע',
+  color: 'בחר צבע',
+  repeat: 'חזור __ פעמים',
+  if: 'אם __ ... אחרת ...',
+  next: 'עבור לתחילת השורה הבאה',
+  show: 'הצג: __',
+};
+
+const OPERAND_NAMES = {
+  n: 'n',
+  row: 'מספר השורה',
+  col: 'מספר העמודה',
+  round: 'מספר הסיבוב',
+};
+
+const COND_NAMES = {
+  even: 'זוגי',
+  odd: 'אי-זוגי',
+  lt: 'קטן מ',
+  gt: 'גדול מ',
+  eq: 'שווה ל',
+  le: 'קטן מ... או שווה לו',
+};
+
+const MODE_NAMES = { run: 'מצב הרצה', fix: 'מצב תיקון', build: 'מצב בנייה' };
+
+// Every UI string that Part B does not supply is listed in HEBREW_ADDED.md.
+const MSG = {
+  appName: 'מכונת האלגוריתמים',
+  run: 'הרץ',
+  stop: 'עצרו',
+  stepNext: 'צעד הבא',
+  reset: 'התחל מחדש',
+  share: 'שתפו',
+  copied: 'הקישור הועתק',
+  copyManually: 'העתיקו את הקישור:',
+  close: 'סגרו',
+  row: 'שורה',
+  col: 'עמודה',
+  round: 'מספר הסיבוב',
+  outRound: 'סיבוב',
+  outValue: 'ערך',
+  output: 'טבלת התוצאות',
+  algorithm: 'האלגוריתם',
+  palette: 'כרטיסי הפקודות',
+  grid: 'הרשת',
+  moveUp: 'הזיזו למעלה',
+  moveDown: 'הזיזו למטה',
+  indent: 'הכניסו פנימה',
+  outdent: 'הוציאו החוצה',
+  remove: 'מחקו',
+  else: 'אחרת',
+  addHere: 'הוסיפו כרטיס כאן',
+  emptyProgram: 'אזור העבודה ריק. הקישו על כרטיס בסרגל הכרטיסים כדי להוסיף אותו.',
+  readOnly: 'במצב הרצה אי אפשר לערוך את האלגוריתם.',
+  suspicious: 'כרטיס חשוד',
+  done: 'האלגוריתם הסתיים.',
+  condTrue: 'התנאי מתקיים',
+  condFalse: 'התנאי לא מתקיים',
+  repeatTimes: (k) => `חוזרים ${k} פעמים`,
+  errOffGrid: 'באג! הרובוט יצא מהרשת. הכרטיס המודגש הוביל אותו החוצה.',
+  errMissing: 'חסר ערך בכרטיס המודגש.',
+  errTooLong: 'האלגוריתם ארוך מדי – עצרנו אחרי 10,000 צעדים.',
+  errNoRound: 'בכרטיס המודגש יש "מספר הסיבוב", אבל הוא לא נמצא בתוך כרטיס "חזור".',
+  badLink: 'לא הצלחנו לפתוח את הקישור. בדקו שהעתקתם אותו במלואו.',
+  editValue: 'בחרו ערך',
+  choose: 'בחרו',
+  condType: 'סוג התנאי',
+  condLeft: 'מה בודקים',
+  condRight: 'למה משווים',
+  editCond: 'בחרו תנאי',
+  addOp: 'הוסיפו חישוב',
+  removeOp: 'מחקו חישוב',
+  ok: 'אישור',
+  cancel: 'ביטול',
+  value: 'ערך',
+  then: 'אם התנאי מתקיים',
+  robotFacing: ['פונה לכיוון העמודות הבאות', 'פונה למטה', 'פונה לכיוון העמודות הקודמות', 'פונה למעלה'],
+  robot: 'הרובוט',
+  start: 'משבצת הפתיחה',
+  cell: (r, c) => `שורה ${r}, עמודה ${c}`,
+  painted: (color) => `צבוע ${COLOR_NAMES[color]}`,
+  plus: 'ועוד',
+  minus: 'פחות',
+  times: 'כפול',
+  selectHint: 'הקישו על כרטיס כדי לבחור אותו. כרטיס מהסרגל ייכנס אחרי הכרטיס הבחור.',
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
+function toText(html) {
+  return html.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+}
+
+const ltr = (s) => `<bdi dir="ltr">${esc(s)}</bdi>`;
+const OP_SIGN = { '+': '+', '-': '−', '*': '×' };
+const isNumeric = (t) => typeof t === 'number' || t === 'n';
+const SHORT = { row: 'שורה', col: 'עמודה', round: 'מספר הסיבוב' };
+
+// A run of numbers and n with operators between them, written compactly: [3,'*','n','+',1] -> "3n+1".
+function compact(tokens) {
+  let s = '';
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (i % 2 === 1) {
+      if (t === '*' && typeof tokens[i - 1] === 'number' && tokens[i + 1] === 'n') continue; // 3n
+      s += OP_SIGN[t];
+    } else s += String(t);
+  }
+  return s;
+}
+
+// Expression to HTML. names: 'full' (מספר השורה) or 'short' (שורה – inside a condition's sum).
+// Runs of numbers/n are isolated as one LTR unit so they never flip inside Hebrew.
+function exprHTML(x, names = 'full') {
+  if (!Array.isArray(x) || x.length === 0) return '__';
+  const parts = [];
+  let i = 0;
+  while (i < x.length) {
+    if (isNumeric(x[i])) {
+      let j = i;
+      while (j + 2 < x.length && isNumeric(x[j + 2])) j += 2;
+      parts.push(ltr(compact(x.slice(i, j + 1))));
+      i = j + 1;
+    } else {
+      parts.push(esc(names === 'short' ? SHORT[x[i]] : OPERAND_NAMES[x[i]]));
+      i += 1;
+    }
+    if (i < x.length) {
+      parts.push(` ${OP_SIGN[x[i]]} `);
+      i += 1;
+    }
+  }
+  return parts.join('');
+}
+
+const single = (x) => Array.isArray(x) && x.length === 1;
+
+// Subject and object forms for comparisons, with grammatical gender (שורה, עמודה are feminine).
+function nounForms(x) {
+  if (single(x)) {
+    const t = x[0];
+    if (t === 'row') return { subj: 'השורה', from: 'מהשורה', to: 'לשורה', fem: true };
+    if (t === 'col') return { subj: 'העמודה', from: 'מהעמודה', to: 'לעמודה', fem: true };
+    if (t === 'round') return { subj: 'מספר הסיבוב', from: 'ממספר הסיבוב', to: 'למספר הסיבוב', fem: false };
+    const h = ltr(String(t));
+    return { subj: h, from: 'מ-' + h, to: 'ל-' + h, fem: false };
+  }
+  const h = '(' + exprHTML(x, 'short') + ')';
+  return { subj: h, from: 'מ-' + h, to: 'ל-' + h, fem: false };
+}
+
+function condHTML(k) {
+  if (!k || !k.t) return '__';
+  const missA = !Array.isArray(k.a) || k.a.length === 0;
+  if (k.t === 'even' || k.t === 'odd') {
+    const word = k.t === 'even' ? 'זוגי' : 'אי-זוגי';
+    if (missA) return '__ ' + word;
+    const subj = single(k.a) ? exprHTML(k.a, 'full') : '(' + exprHTML(k.a, 'short') + ')';
+    return `${subj} ${word}`;
+  }
+  const missB = !Array.isArray(k.b) || k.b.length === 0;
+  const A = missA ? { subj: '__', fem: false } : nounForms(k.a);
+  const B = missB ? { from: 'מ-__', to: 'ל-__', fem: false } : nounForms(k.b);
+  const f = A.fem;
+  if (k.t === 'lt') return `${A.subj} ${f ? 'קטנה' : 'קטן'} ${B.from}`;
+  if (k.t === 'gt') return `${A.subj} ${f ? 'גדולה' : 'גדול'} ${B.from}`;
+  if (k.t === 'eq') return `${A.subj} שווה ${B.to}`;
+  return `${A.subj} ${f ? 'קטנה' : 'קטן'} ${B.from} או שווה ${B.fem ? 'לה' : 'לו'}`; // le
+}
+
+// "חזור 4 פעמים", "חזור n פעמים", "חזור (מספר השורה של הרובוט) פעמים"
+function repeatCountHTML(x) {
+  if (!Array.isArray(x) || x.length === 0) return '__';
+  if (single(x)) {
+    const t = x[0];
+    if (t === 'row') return '(מספר השורה של הרובוט)';
+    if (t === 'col') return '(מספר העמודה של הרובוט)';
+    if (t === 'round') return '(מספר הסיבוב)';
+    return ltr(String(t));
+  }
+  return '(' + exprHTML(x, 'full') + ')';
+}
+
+// Card as parts: strings and {slot, html, missing}. The UI makes slots tappable.
+function cardParts(card) {
+  switch (card.c) {
+    case 'repeat': {
+      const miss = !Array.isArray(card.x) || card.x.length === 0;
+      return ['חזור ', { slot: 'x', html: repeatCountHTML(card.x), missing: miss }, ' פעמים'];
+    }
+    case 'if': return ['אם ', { slot: 'k', html: condHTML(card.k), missing: condMissing(card.k) }];
+    case 'show': {
+      const miss = !Array.isArray(card.x) || card.x.length === 0;
+      return ['הצג: ', { slot: 'x', html: exprHTML(card.x), missing: miss }];
+    }
+    case 'color':
+      return ['בחר צבע: ', { slot: 'v', html: card.v ? esc(COLOR_NAMES[card.v]) : '__', missing: !card.v }];
+    default:
+      return [CARD_NAMES[card.c]];
+  }
+}
+
+function condMissing(k) {
+  if (!k || !k.t) return true;
+  const m = (x) => !Array.isArray(x) || x.length === 0;
+  if (k.t === 'even' || k.t === 'odd') return m(k.a);
+  return m(k.a) || m(k.b);
+}
+
+function cardHTML(card) {
+  return cardParts(card).map((p) => (typeof p === 'string' ? esc(p) : p.html)).join('');
+}
+
+function cardText(card) {
+  return toText(cardHTML(card));
+}
+
+function errorMessage(err) {
+  if (!err) return '';
+  return { offGrid: MSG.errOffGrid, missing: MSG.errMissing, tooLong: MSG.errTooLong, noRound: MSG.errNoRound }[err.code] || MSG.errMissing;
+}
+
+// Plain-text listing of a program, indented by two spaces per level (used by tests and docs).
+function programText(program, depth = 0) {
+  const pad = '  '.repeat(depth);
+  const lines = [];
+  for (const card of program) {
+    lines.push(pad + '- ' + cardText(card));
+    if (card.c === 'repeat') lines.push(...programText(card.b, depth + 1));
+    if (card.c === 'if') {
+      lines.push(...programText(card.t, depth + 1));
+      if (card.e.length) {
+        lines.push(pad + '- ' + MSG.else + ':');
+        lines.push(...programText(card.e, depth + 1));
+      }
+    }
+  }
+  return depth === 0 ? lines.join('\n') : lines;
+}
+
+return { COLOR_NAMES, COLOR_HEX, CARD_NAMES, OPERAND_NAMES, COND_NAMES, MODE_NAMES, MSG, esc, toText, exprHTML, condHTML, repeatCountHTML, cardParts, condMissing, cardHTML, cardText, errorMessage, programText };
+});
+__def("ui/ui.js", function () {
+// Shared UI pieces: icons, DOM helper, a standalone station header, dialog, toast, clipboard.
+const { STATIONS, SEQUENCE_TITLE } = __req("core/stations.js");
+
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+<symbol id="i-step" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/><path d="M6 5v14"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></symbol>
+<symbol id="i-in" viewBox="0 0 24 24"><path d="M20 6H8"/><path d="M20 18H8"/><path d="M14 12H4"/><path d="M7 9l-3 3 3 3"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M20 6H8"/><path d="M20 18H8"/><path d="M20 12H10"/><path d="M17 9l3 3-3 3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 3h6v5l-1.5 3v9h-3v-9L9 8z"/><path d="M9 8h6"/><path d="M4 4l2 1.5"/><path d="M20 4l-2 1.5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+<symbol id="i-robot" viewBox="0 0 24 24"><path d="M5 4l15 8-15 8 4-8z"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><path d="M15 12h.01"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V12"/><path d="M14 11.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
+<symbol id="i-bench" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 14h9"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+</defs></svg>`;
+
+const icon = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+function escHTML(s) {
+  return String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
+// h('div.card.is-on', {onclick, 'aria-label': …}, [children or html string])
+function h(sel, attrs = {}, kids = []) {
+  const [tag, ...classes] = sel.split('.');
+  const el = document.createElement(tag || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of [].concat(kids)) {
+    if (kid == null || kid === false) continue;
+    el.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+  }
+  return el;
+}
+
+// ---------- progress (this device only; nothing here links one station to another) ----------
+const DONE_KEY = 'roee-algo-done';
+function doneSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch { return new Set(); }
+}
+function markDone(num) {
+  try { const s = doneSet(); s.add(num); localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch { /* private mode */ }
+}
+function store(key, value) {
+  try { localStorage.setItem('roee-algo-' + key, JSON.stringify(value)); } catch { /* ignore */ }
+}
+function load(key, fallback = null) {
+  try { const v = localStorage.getItem('roee-algo-' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+}
+
+// ---------- page shell ----------
+// Every station stands alone (it is opened from its own QR code): the header names only this station,
+// with no strip, breadcrumbs or links to the other stations.
+function pageShell({ station = null, title, subtitle, instrument, brand, brandIcon = 'chip' }) {
+  document.body.insertAdjacentHTML('afterbegin', SPRITE);
+  const app = document.getElementById('app');
+  const s = station ? STATIONS.find((x) => x.num === station) : null;
+  const header = h('header.top', {}, [
+    h('div.top__inner', {}, [
+      h('div.top__brand', { html: `${icon(brandIcon, 'top__logo')}<span>${escHTML(brand || SEQUENCE_TITLE)}</span>` }),
+      s ? h('div.top__tag', { html: `<span>תחנה</span><b>${s.num}</b>` }) : null,
+    ]),
+  ]);
+  const hero = h('section.hero', {}, [
+    h('div.hero__inner', {}, [
+      s ? h('div.hero__badge', { html: `<span class="hero__num">תחנה ${s.num}</span>${icon(s.physical ? 'hand' : 'screen')}<span>${escHTML(s.time)} · לבד</span>` }) : null,
+      h('h1.hero__title', { text: title || (s && s.name) || '' }),
+      instrument || (s && s.instrument) ? h('p.hero__instrument', { text: instrument || s.instrument }) : null,
+      subtitle || (s && s.goal) ? h('p.hero__goal', { html: `<b>המטרה שלכם:</b> ${escHTML(subtitle || s.goal)}` }) : null,
+    ]),
+  ]);
+  const main = h('main.main');
+  app.append(header, hero, main);
+  document.body.append(h('div.toast', { id: 'toast', role: 'status', 'aria-live': 'polite' }));
+  return main;
+}
+
+// The end-of-station screen: this station is complete. Moving on happens in the classroom
+// (the next station has its own QR code), so there is deliberately no link here.
+function stationDone(num, note = '') {
+  return h('div.donebanner', { role: 'status', html: `<span class="donebanner__mark">${icon('check')}</span><div><b>תחנה ${num} הושלמה</b><span>${escHTML(note || 'כל הכבוד! עברו לתחנה הבאה בכיתה וסרקו את קוד ה-QR שלה.')}</span></div>` });
+}
+
+// ---------- dialog ----------
+let dlg = null;
+function openDialog(title, bodyEls, { onOk, okEnabled, okText = 'אישור', wide = false } = {}) {
+  if (!dlg) {
+    dlg = h('dialog.dlg', { 'aria-labelledby': 'dlgTitle' }, [
+      h('div.dlg__form', {}, [h('h2.dlg__title', { id: 'dlgTitle' }), h('div.dlg__body'), h('div.dlg__actions')]),
+    ]);
+    document.body.appendChild(dlg);
+  }
+  dlg.classList.toggle('dlg--wide', wide);
+  dlg.querySelector('.dlg__title').textContent = title;
+  const body = dlg.querySelector('.dlg__body');
+  body.innerHTML = '';
+  bodyEls.forEach((e) => body.appendChild(e));
+  const actions = dlg.querySelector('.dlg__actions');
+  actions.innerHTML = '';
+  let okBtn = null;
+  if (onOk) {
+    okBtn = h('button.btn.btn--primary', { type: 'button', text: okText, onclick: () => { onOk(); closeDialog(); } });
+    actions.appendChild(okBtn);
+  }
+  actions.appendChild(h('button.btn', { type: 'button', text: onOk ? 'ביטול' : 'סגרו', onclick: closeDialog }));
+  const refresh = () => { if (okBtn) okBtn.disabled = okEnabled ? !okEnabled() : false; };
+  refresh();
+  if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+  return refresh;
+}
+function closeDialog() {
+  if (dlg) { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
+}
+
+// ---------- toast and clipboard ----------
+let toastTimer = null;
+function toast(text) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = text;
+  t.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-on'), 2400);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch { /* blocked inside some frames */ }
+  try {
+    const ta = h('textarea', { readonly: true, style: 'position:fixed;opacity:0' });
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+// Shows a text (a link or a summary) ready to copy, and copies it when allowed.
+async function shareText(title, text, { multiline = false } = {}) {
+  const copied = await copyText(text);
+  const field = multiline ? h('textarea.copyfield', { readonly: true, rows: 8 }) : h('input.copyfield', { type: 'text', readonly: true, dir: 'ltr' });
+  field.value = text;
+  openDialog(title, [h('p.dlg__p', { text: copied ? 'הועתק. אפשר להדביק.' : 'העתיקו את הטקסט:' }), field]);
+  field.focus();
+  field.select();
+  if (copied) toast('הועתק');
+}
+
+function machineUrl(hash) {
+  return new URL('machine.html', location.href).href.split('#')[0] + '#' + hash;
+}
+
+return { icon, escHTML, h, doneSet, markDone, store, load, pageShell, stationDone, openDialog, closeDialog, toast, copyText, shareText, machineUrl };
+});
+__def("core/stations.js", function () {
+// The stations of Roee's sequence (Part B) – used by the journey strip and the station headers.
+const SEQUENCE_TITLE = 'מחוק לאלגוריתם';
+const NEXT_AFTER = 9;
+
+const STATIONS = [
+  { num: 5, name: 'הרובוט האנושי', physical: true, kind: 'תחנה פיזית – בזוגות', instrument: 'רובוט אנושי על הרצפה', time: '20 דק׳',
+    goal: 'לגלות מה זה אלגוריתם ולמה מי שכותב הוראות – לאדם או למחשב – צריך פקודת חזרה.' },
+  { num: 6, name: 'מה האלגוריתם יצייר?', kind: 'תחנה דיגיטלית', instrument: 'משחק חיזוי', time: '20 דק׳', page: 'st6.html', codeWord: 'פשוטים',
+    goal: 'להתאמן בקריאת אלגוריתם: לדעת מה הוא יצייר עוד לפני שמריצים אותו.' },
+  { num: 7, name: 'חדר הבריחה של הבאגים', kind: 'תחנה דיגיטלית', instrument: 'חדר בריחה', time: '25 דק׳', page: 'st7.html', codeWord: 'ומי',
+    goal: 'להפוך לבלשי באגים: למצוא למה אלגוריתם לא עושה את מה שרצינו, ולתקן אותו.' },
+  { num: 8, name: 'אלגוריתם לכל n', kind: 'תחנה דיגיטלית', instrument: 'סדנת בנייה', time: '25 דק׳', page: 'st8.html', codeWord: 'שמגלה',
+    goal: 'לבנות בעצמכם אלגוריתם שהופך חוק לציור – ושעובד לכל מספר שתבחרו.' },
+];
+
+const station = (num) => STATIONS.find((s) => s.num === num);
+
+return { SEQUENCE_TITLE, NEXT_AFTER, STATIONS, station };
+});
+__def("ui/grid.js", function () {
+// The grid component – the one left-to-right component. Column 1 on the left, row 1 at the top, ★ at the start.
+const { h } = __req("ui/ui.js");
+const { COLOR_NAMES } = __req("core/labels.js");
+
+const FACING = ['פונה לכיוון העמודות הבאות', 'פונה למטה', 'פונה לכיוון העמודות הקודמות', 'פונה למעלה'];
+const MARK_TEXT = { ok: 'נכון', miss: 'חסר בחיזוי', extra: 'מיותר בחיזוי' };
+
+// opts: rows, cols, size ('auto' | px), maxWidth (px, for 'auto'), onTap(row, col), heads (show numbers), label
+function createGrid(opts) {
+  const { rows, cols, onTap = null, heads = true, label = 'הרשת' } = opts;
+  const grid = h('div.grid' + (onTap ? '.grid--paint' : '') + (heads ? '' : '.grid--bare'), { role: 'group', 'aria-label': label });
+  const wrap = h('div.grid-wrap', { dir: 'ltr' }, [grid]);
+  const cells = [];
+  grid.style.setProperty('--cols', cols);
+  if (heads) {
+    grid.appendChild(h('div.grid__corner'));
+    for (let c = 1; c <= cols; c++) grid.appendChild(h('div.grid__head.grid__head--col', { 'aria-hidden': 'true', text: String(c) }));
+  }
+  for (let r = 1; r <= rows; r++) {
+    if (heads) grid.appendChild(h('div.grid__head', { 'aria-hidden': 'true', text: String(r) }));
+    cells[r] = [];
+    for (let c = 1; c <= cols; c++) {
+      const cls = 'div.cell' + (c === cols ? '.is-last-col' : '') + (r === rows ? '.is-last-row' : '');
+      const cell = onTap
+        ? h(cls.replace('div.', 'button.'), { type: 'button', onclick: () => onTap(r, c) })
+        : h(cls, { role: 'img' });
+      if (r === 1 && c === 1) cell.insertAdjacentHTML('beforeend', '<svg class="cell__star" aria-hidden="true"><use href="#i-star"/></svg>');
+      grid.appendChild(cell);
+      cells[r][c] = cell;
+    }
+  }
+  const robot = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  robot.setAttribute('class', 'robot');
+  robot.setAttribute('aria-hidden', 'true');
+  robot.innerHTML = '<use href="#i-robot"/>';
+
+  function fit() {
+    let size = opts.size;
+    if (!size || size === 'auto') {
+      const avail = Math.min(window.innerWidth - 56, opts.maxWidth || 560);
+      size = Math.max(22, Math.min(44, Math.floor(avail / (cols + (heads ? 0.6 : 0)))));
+    }
+    grid.style.setProperty('--cell', size + 'px');
+  }
+  fit();
+  if (!opts.size || opts.size === 'auto') window.addEventListener('resize', fit);
+
+  // state: {cells: Map "r,c"->color, robot: {row,col,dir} | null, crashed, marks: Map "r,c"->'ok'|'miss'|'extra'}
+  function render(state = {}) {
+    const map = state.cells || new Map();
+    const marks = state.marks || null;
+    for (let r = 1; r <= rows; r++) {
+      for (let c = 1; c <= cols; c++) {
+        const cell = cells[r][c];
+        const key = r + ',' + c;
+        const color = map.get(key);
+        if (color) cell.dataset.color = color; else delete cell.dataset.color;
+        const mark = marks && marks.get(key);
+        if (mark) cell.dataset.mark = mark; else delete cell.dataset.mark;
+        let text = `שורה ${r}, עמודה ${c}`;
+        if (color) text += ', ' + (onTap ? 'מסומנת' : 'צבוע ' + COLOR_NAMES[color]);
+        if (mark) text += ', ' + MARK_TEXT[mark];
+        if (state.robot && state.robot.row === r && state.robot.col === c) text += ', הרובוט ' + FACING[state.robot.dir];
+        cell.setAttribute('aria-label', text);
+        if (onTap) cell.setAttribute('aria-pressed', color ? 'true' : 'false');
+      }
+    }
+    if (state.robot) {
+      cells[state.robot.row][state.robot.col].appendChild(robot);
+      robot.style.transform = `rotate(${state.robot.dir * 90}deg)`;
+      robot.classList.toggle('is-crashed', !!state.crashed);
+    } else if (robot.parentNode) robot.remove();
+  }
+  render({ robot: opts.robot === false ? null : { row: 1, col: 1, dir: 0 } });
+  return { el: wrap, render, fit };
+}
+
+return { createGrid };
+});
+__def("ui/machine.js", function () {
+// "מכונת האלגוריתמים" as a component: grid, run controls, status, output table, card workspace and editor.
+const { createRun, currentRound, newState, programUses } = __req("core/interpreter.js");
+const { MSG, CARD_NAMES, COLOR_NAMES, COLOR_HEX, COND_NAMES, OPERAND_NAMES, cardParts, exprHTML, condHTML, errorMessage } = __req("core/labels.js");
+const { encodeState } = __req("core/share.js");
+const { h, icon, escHTML, openDialog, closeDialog, shareText, machineUrl } = __req("ui/ui.js");
+const { createGrid } = __req("ui/grid.js");
+
+const STEP_MS = 300;
+const PALETTE = ['step', 'right', 'left', 'place', 'color', 'repeat', 'if', 'next', 'show'];
+
+function createMachine(opts) {
+  const S = {
+    mode: opts.mode || 'build', rows: opts.rows || 10, cols: opts.cols || 10, n: opts.n || 1,
+    program: opts.program || [],
+    sel: null, run: null, timer: null, current: null, info: null, error: null, finished: false,
+  };
+  const editable = () => S.mode !== 'run';
+  let cardEls = new Map();
+
+  // ---------- DOM ----------
+  const q = {};
+  const btn = (key, ic, text, primary) => (q[key] = h('button.btn' + (primary ? '.btn--primary' : ''), { type: 'button', html: `${icon(ic)}<span>${escHTML(text)}</span>` }));
+  q.nSlider = h('input', { type: 'range', min: '1', max: '9', step: '1', value: String(S.n), 'aria-label': 'n' });
+  q.nValue = h('output', { text: String(S.n) });
+  q.nRow = h('div.nrow', {}, [h('label.nrow__label', {}, [h('bdi', { dir: 'ltr' }, ['n = ', q.nValue])]), q.nSlider]);
+  const gridHost = h('div.grid-host');
+  q.stRow = h('span.status__val', { text: '1' });
+  q.stCol = h('span.status__val', { text: '1' });
+  q.stRound = h('span.status__val', { text: '–' });
+  q.note = h('p.note', { role: 'status' });
+  q.outBody = h('tbody');
+  q.outWrap = h('div.output', {}, [
+    h('h3.output__title', { text: MSG.output }),
+    h('table.output__table', {}, [h('thead', { html: `<tr><th scope="col">${MSG.outRound}</th><th scope="col">${MSG.outValue}</th></tr>` }), q.outBody]),
+  ]);
+  const controls = [btn('run', 'play', MSG.run, true), btn('step', 'step', MSG.stepNext), btn('reset', 'reset', MSG.reset)];
+  if (opts.share !== false) controls.push(btn('share', 'share', MSG.share));
+  const stage = h('section.panel.stage', { 'aria-label': MSG.grid }, [
+    q.nRow, gridHost,
+    h('div.status', {}, [
+      h('span.status__item', {}, [h('span.status__key', { text: MSG.row }), ' ', q.stRow]),
+      h('span.status__item', {}, [h('span.status__key', { text: MSG.col }), ' ', q.stCol]),
+      h('span.status__item', {}, [h('span.status__key', { text: MSG.round }), ' ', q.stRound]),
+    ]),
+    q.note,
+    h('div.controls' + (controls.length === 3 ? '.controls--3' : ''), {}, controls),
+    q.outWrap,
+  ]);
+  const tools = [['up', 'up', MSG.moveUp], ['down', 'down', MSG.moveDown], ['in', 'in', MSG.indent], ['out', 'out', MSG.outdent], ['del', 'trash', MSG.remove]];
+  q.toolbar = h('div.toolbar', { role: 'toolbar', 'aria-label': 'עריכת הכרטיס הבחור' },
+    tools.map(([act, ic, text]) => h('button.tool' + (act === 'del' ? '.tool--danger' : ''), { type: 'button', 'data-act': act, html: `${icon(ic)}<span>${escHTML(text)}</span>` })));
+  q.workspace = h('div.workspace');
+  q.palette = h('div.palette', {}, PALETTE.map((type) => h(`button.pcard.pcard--${type}`, { type: 'button', text: CARD_NAMES[type], onclick: () => insertCard(type) })));
+  q.paletteWrap = h('div.palette-wrap', {}, [h('h3.panel__title', { text: MSG.palette }), h('p.hint', { text: MSG.selectHint }), q.palette]);
+  const code = h('section.panel.code', { 'aria-label': MSG.algorithm }, [
+    h('h3.panel__title', { text: opts.codeTitle || MSG.algorithm }), q.toolbar, q.workspace, q.paletteWrap,
+  ]);
+  const root = h('div.machine' + (opts.stacked ? '.machine--stacked' : ''), {}, [code, stage]);
+
+  let grid = null;
+  function buildGrid() {
+    gridHost.innerHTML = '';
+    grid = createGrid({ rows: S.rows, cols: S.cols, size: 'auto', maxWidth: opts.gridMaxWidth || 520 });
+    gridHost.appendChild(grid.el);
+  }
+
+  // ---------- program tree ----------
+  function locate(target, list = S.program, parent = null, branch = null) {
+    for (let i = 0; i < list.length; i++) {
+      const card = list[i];
+      if (card === target) return { list, index: i, parent, branch };
+      let found = null;
+      if (card.c === 'repeat') found = locate(target, card.b, card, 'b');
+      else if (card.c === 'if') found = locate(target, card.t, card, 't') || locate(target, card.e, card, 'e');
+      if (found) return found;
+    }
+    return null;
+  }
+  const isContainer = (card) => card && (card.c === 'repeat' || card.c === 'if');
+  function canDo(act, card) {
+    const loc = card && locate(card);
+    if (!loc) return false;
+    const { list, index, parent } = loc;
+    if (act === 'up') return index > 0 || !!parent;
+    if (act === 'down') return index < list.length - 1 || !!parent;
+    if (act === 'in') return index > 0 && isContainer(list[index - 1]);
+    if (act === 'out') return !!parent;
+    return act === 'del';
+  }
+  function doAct(act, card) {
+    if (!canDo(act, card)) return;
+    const { list, index, parent, branch } = locate(card);
+    const removeSelf = () => list.splice(index, 1);
+    const insertBeside = (ref, after) => { const p = locate(ref); p.list.splice(p.index + (after ? 1 : 0), 0, card); };
+    if (act === 'up') {
+      if (index > 0) { list.splice(index, 1); list.splice(index - 1, 0, card); }
+      else if (parent.c === 'if' && branch === 'e') { removeSelf(); parent.t.push(card); }
+      else { removeSelf(); insertBeside(parent, false); }
+    } else if (act === 'down') {
+      if (index < list.length - 1) { list.splice(index, 1); list.splice(index + 1, 0, card); }
+      else if (parent.c === 'if' && branch === 't') { removeSelf(); parent.e.unshift(card); }
+      else { removeSelf(); insertBeside(parent, true); }
+    } else if (act === 'in') {
+      const prev = list[index - 1];
+      removeSelf();
+      (prev.c === 'repeat' ? prev.b : prev.t).push(card);
+    } else if (act === 'out') {
+      removeSelf();
+      insertBeside(parent, true);
+    } else if (act === 'del') {
+      removeSelf();
+      const nextSel = list[index] || list[index - 1] || parent;
+      S.sel = nextSel ? { card: nextSel } : null;
+    }
+    changed();
+  }
+  function newCard(type) {
+    if (type === 'color') return { c: 'color', v: null };
+    if (type === 'repeat') return { c: 'repeat', x: null, b: [] };
+    if (type === 'if') return { c: 'if', k: null, t: [], e: [] };
+    if (type === 'show') return { c: 'show', x: null };
+    return { c: type };
+  }
+  function insertCard(type) {
+    const card = newCard(type);
+    const loc = S.sel && S.sel.card && locate(S.sel.card);
+    if (loc) loc.list.splice(loc.index + 1, 0, card);
+    else if (S.sel && S.sel.list) S.sel.list.push(card);
+    else S.program.push(card);
+    S.sel = { card };
+    changed();
+    const slot = { color: 'v', repeat: 'x', show: 'x', if: 'k' }[type];
+    if (slot) openEditor(card, slot);
+  }
+  function changed() {
+    resetRun();
+    renderProgram();
+    if (opts.onChange) opts.onChange(S.program, S.n);
+  }
+
+  // ---------- running ----------
+  function stopTimer() {
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+    renderControls();
+  }
+  function resetRun() {
+    stopTimer();
+    Object.assign(S, { run: null, current: null, info: null, error: null, finished: false });
+    renderStage();
+    renderHighlights();
+  }
+  function ensureRun() {
+    if (!S.run || S.finished) {
+      resetRun();
+      S.run = createRun(S.program, { rows: S.rows, cols: S.cols, n: S.n });
+    }
+  }
+  function advance() {
+    const ev = S.run.next();
+    if (ev.done) {
+      S.finished = true;
+      S.error = ev.error || null;
+      S.current = ev.error ? ev.error.card : null;
+      S.info = null;
+      stopTimer();
+    } else {
+      S.current = ev.card;
+      S.info = ev;
+    }
+    renderStage();
+    renderHighlights(true);
+    if (S.finished && opts.onFinish) opts.onFinish({ error: S.error, state: S.run.state, n: S.n });
+  }
+  q.step.addEventListener('click', () => { if (S.timer) stopTimer(); ensureRun(); advance(); });
+  q.run.addEventListener('click', () => {
+    if (S.timer) { stopTimer(); return; }
+    ensureRun();
+    advance();
+    if (!S.finished) S.timer = setInterval(advance, STEP_MS);
+    renderControls();
+  });
+  q.reset.addEventListener('click', resetRun);
+  if (q.share) q.share.addEventListener('click', () => shareText(MSG.share, machineUrl(encodeState(S))));
+  q.nSlider.addEventListener('input', () => { S.n = Number(q.nSlider.value); changed(); });
+  q.toolbar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (b && S.sel && S.sel.card) {
+      doAct(b.dataset.act, S.sel.card);
+      const el = S.sel && S.sel.card && cardEls.get(S.sel.card);
+      if (el) el.focus();
+    }
+  });
+
+  // ---------- rendering ----------
+  const stateNow = () => (S.run ? S.run.state : newState({ rows: S.rows, cols: S.cols, n: S.n }));
+  const hasShow = (list) => list.some((c) => c.c === 'show' || (c.b && hasShow(c.b)) || (c.t && hasShow(c.t)) || (c.e && hasShow(c.e)));
+
+  function renderStage() {
+    const st = stateNow();
+    grid.render({ cells: st.cells, robot: { row: st.row, col: st.col, dir: st.dir }, crashed: !!(S.error && S.error.code === 'offGrid') });
+    q.stRow.textContent = st.row;
+    q.stCol.textContent = st.col;
+    const round = currentRound(st);
+    q.stRound.textContent = round == null ? '–' : round;
+    q.note.className = 'note';
+    q.note.setAttribute('role', S.error ? 'alert' : 'status');
+    if (S.error) { q.note.textContent = errorMessage(S.error); q.note.classList.add('is-error'); }
+    else if (S.finished) { q.note.textContent = MSG.done; q.note.classList.add('is-done'); }
+    else if (S.info && S.info.holds !== undefined) q.note.textContent = S.info.holds ? MSG.condTrue : MSG.condFalse;
+    else if (S.info && S.info.count !== undefined) q.note.textContent = MSG.repeatTimes(S.info.count);
+    else q.note.textContent = '';
+    q.outWrap.hidden = !hasShow(S.program) && st.output.length === 0;
+    q.outBody.innerHTML = st.output.map((o) => `<tr><td>${o.round == null ? '' : o.round}</td><td><bdi dir="ltr">${o.value}</bdi></td></tr>`).join('');
+    q.nRow.hidden = !(S.mode === 'build' || programUses(S.program, 'n'));
+    q.nSlider.value = S.n;
+    q.nValue.textContent = S.n;
+    renderControls();
+  }
+  function renderControls() {
+    const running = !!S.timer;
+    q.run.querySelector('span').textContent = running ? MSG.stop : MSG.run;
+    q.run.querySelector('use').setAttribute('href', running ? '#i-stop' : '#i-play');
+  }
+  function renderProgram() {
+    q.workspace.classList.toggle('editable', editable());
+    cardEls = new Map();
+    q.workspace.innerHTML = '';
+    if (!S.program.length) q.workspace.appendChild(h('p.empty', { text: editable() ? MSG.emptyProgram : '' }));
+    else q.workspace.appendChild(renderList(S.program));
+    q.toolbar.hidden = !editable();
+    q.paletteWrap.hidden = !editable();
+    const card = S.sel && S.sel.card;
+    for (const b of q.toolbar.querySelectorAll('[data-act]')) b.disabled = !canDo(b.dataset.act, card);
+    renderHighlights();
+  }
+  const flagHTML = `<span class="flag">${icon('lamp')}<span class="visually-hidden">${MSG.suspicious}</span></span>`;
+  function renderList(list) {
+    const ul = h('ul.list');
+    for (const card of list) ul.appendChild(renderCard(card));
+    if (!list.length && editable()) {
+      ul.appendChild(h('li', {}, [h('button.add-here' + (S.sel && S.sel.list === list ? '.is-selected' : ''), {
+        type: 'button', text: MSG.addHere, onclick: () => { S.sel = { list }; renderProgram(); },
+      })]));
+    }
+    return ul;
+  }
+  function renderCard(card) {
+    const li = h('li');
+    const el = h(`div.card.card--${card.c}`);
+    if (card.c === 'color' && card.v) el.dataset.v = card.v;
+    if (card.h && S.showFlags !== false) el.classList.add('is-flagged');
+    const selected = S.sel && S.sel.card === card;
+    if (selected) el.classList.add('is-selected');
+    for (const part of cardParts(card)) {
+      if (typeof part === 'string') el.appendChild(document.createTextNode(part));
+      else if (editable()) {
+        const b = h('button.slot' + (part.missing ? '.is-missing' : ''), { type: 'button', html: part.html });
+        b.setAttribute('aria-label', (part.slot === 'k' ? MSG.editCond : MSG.editValue) + ': ' + b.textContent);
+        b.addEventListener('click', (e) => { e.stopPropagation(); S.sel = { card }; openEditor(card, part.slot); });
+        el.appendChild(b);
+      } else el.appendChild(h('span.slot' + (part.missing ? '.is-missing' : ''), { html: part.html }));
+    }
+    if (card.h && S.showFlags !== false) el.insertAdjacentHTML('beforeend', flagHTML);
+    if (editable() || opts.onCardTap) {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      const select = () => {
+        if (opts.onCardTap && !editable()) { opts.onCardTap(card); return; }
+        S.sel = { card }; renderProgram();
+        const n = cardEls.get(card); if (n) n.focus();
+      };
+      el.addEventListener('click', select);
+      el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); select(); } });
+    }
+    cardEls.set(card, el);
+    li.appendChild(el);
+    if (card.c === 'repeat') li.appendChild(h('div.body', {}, [renderList(card.b)]));
+    else if (card.c === 'if') {
+      li.appendChild(h('div.body', {}, [renderList(card.t)]));
+      if (card.e.length || editable()) {
+        const flagged = card.he && S.showFlags !== false;
+        li.appendChild(h('div.else-label' + (flagged ? '.is-flagged' : ''), { html: escHTML(MSG.else) + (flagged ? flagHTML : '') }));
+        li.appendChild(h('div.body', {}, [renderList(card.e)]));
+      }
+    }
+    return li;
+  }
+  function renderHighlights(scroll = false) {
+    for (const [card, el] of cardEls) {
+      el.classList.toggle('is-current', card === S.current && !S.error);
+      el.classList.toggle('is-error', !!S.error && card === S.error.card);
+      el.classList.toggle('is-marked', !!S.marked && S.marked.has(card));
+    }
+    if (scroll && S.current) {
+      const el = cardEls.get(S.current);
+      const ws = q.workspace;
+      if (el && ws.scrollHeight > ws.clientHeight + 4) {
+        const top = el.offsetTop - ws.offsetTop;
+        if (top < ws.scrollTop || top + el.offsetHeight > ws.scrollTop + ws.clientHeight) ws.scrollTop = top - ws.clientHeight / 3;
+      }
+    }
+  }
+
+  // ---------- value editors ----------
+  const OPERAND_CHOICES = [
+    ...Array.from({ length: 21 }, (_, i) => ({ v: 'num:' + i, label: String(i) })),
+    ...['n', 'row', 'col', 'round'].map((k) => ({ v: k, label: OPERAND_NAMES[k] })),
+  ];
+  const OP_CHOICES = [{ v: '+', label: '+ ' + MSG.plus }, { v: '-', label: '− ' + MSG.minus }, { v: '*', label: '× ' + MSG.times }];
+  const encOperand = (t) => (typeof t === 'number' ? 'num:' + t : t == null ? '' : t);
+  const decOperand = (v) => (v.startsWith('num:') ? Number(v.slice(4)) : v || null);
+  const complete = (x) => Array.isArray(x) && x.length % 2 === 1 && x.every((t) => t != null && t !== '');
+  function makeSelect(choices, value, cls, label) {
+    const s = h('select' + (cls ? '.' + cls : ''), { 'aria-label': label });
+    s.appendChild(h('option', { value: '', text: MSG.choose }));
+    for (const ch of choices) s.appendChild(h('option', { value: ch.v, text: ch.label }));
+    s.value = value;
+    return s;
+  }
+  function exprBuilder(initial, onChange) {
+    const draft = Array.isArray(initial) && initial.length ? initial.slice() : [null];
+    const box = h('div');
+    const draw = () => {
+      box.innerHTML = '';
+      const row = h('div.expr-row');
+      draft.forEach((t, i) => {
+        const sel = i % 2 === 0 ? makeSelect(OPERAND_CHOICES, encOperand(t), 'operand', MSG.value) : makeSelect(OP_CHOICES, t || '', 'op', MSG.addOp);
+        sel.addEventListener('change', () => { draft[i] = i % 2 === 0 ? decOperand(sel.value) : sel.value || null; onChange(draft); });
+        row.appendChild(sel);
+      });
+      box.appendChild(row);
+      const toolsRow = h('div.expr-tools', {}, [h('button.tool', { type: 'button', text: MSG.addOp, onclick: () => { draft.push('+', null); draw(); onChange(draft); } })]);
+      if (draft.length > 1) toolsRow.appendChild(h('button.tool', { type: 'button', text: MSG.removeOp, onclick: () => { draft.splice(-2, 2); draw(); onChange(draft); } }));
+      box.appendChild(toolsRow);
+    };
+    draw();
+    return { el: box, get: () => draft };
+  }
+  function openEditor(card, slot) {
+    if (!editable()) return;
+    if (slot === 'v') {
+      const wrap = h('div.swatches', {}, ['black', 'orange', 'gray'].map((c) => h('button.swatch' + (card.v === c ? '.is-on' : ''), {
+        type: 'button', html: `<i style="background:${COLOR_HEX[c]}"></i><span>${escHTML(COLOR_NAMES[c])}</span>`,
+        onclick: () => { card.v = c; closeDialog(); changed(); },
+      })));
+      openDialog(CARD_NAMES.color, [wrap]);
+      return;
+    }
+    const preview = h('div.preview');
+    if (slot === 'x') {
+      let draft = card.x;
+      let refresh = () => {};
+      const show = () => { preview.innerHTML = complete(draft) ? exprHTML(draft) : '__'; };
+      const b = exprBuilder(card.x, (d) => { draft = d; show(); refresh(); });
+      draft = b.get();
+      show();
+      refresh = openDialog(MSG.editValue, [b.el, preview], { okEnabled: () => complete(draft), onOk: () => { card.x = draft.slice(); changed(); } });
+      return;
+    }
+    const k = card.k ? JSON.parse(JSON.stringify(card.k)) : { t: null, a: null, b: null };
+    const typeSel = makeSelect(Object.keys(COND_NAMES).map((t) => ({ v: t, label: COND_NAMES[t] })), k.t || '', '', MSG.condType);
+    const labB = h('div.group-label', { text: MSG.condRight });
+    let refresh = () => {};
+    const binary = () => k.t && k.t !== 'even' && k.t !== 'odd';
+    const ba = exprBuilder(k.a, (d) => { k.a = d; update(); });
+    const bb = exprBuilder(k.b, (d) => { k.b = d; update(); });
+    k.a = ba.get(); k.b = bb.get();
+    function update() {
+      labB.hidden = bb.el.hidden = !binary();
+      preview.innerHTML = 'אם ' + condHTML({ t: k.t, a: complete(k.a) ? k.a : null, b: complete(k.b) ? k.b : null });
+      refresh();
+    }
+    typeSel.addEventListener('change', () => { k.t = typeSel.value || null; update(); });
+    refresh = openDialog(MSG.editCond, [h('div.group-label', { text: MSG.condLeft }), ba.el, h('div.group-label', { text: MSG.condType }), typeSel, labB, bb.el, preview], {
+      okEnabled: () => !!k.t && complete(k.a) && (!binary() || complete(k.b)),
+      onOk: () => { card.k = binary() ? { t: k.t, a: k.a.slice(), b: k.b.slice() } : { t: k.t, a: k.a.slice() }; changed(); },
+    });
+    update();
+  }
+
+  // ---------- public API ----------
+  buildGrid();
+  resetRun();
+  renderProgram();
+  return {
+    el: root,
+    get program() { return S.program; },
+    get n() { return S.n; },
+    get finished() { return S.finished; },
+    setProgram(program) { S.program = program; S.sel = null; changed(); },
+    setN(n) { S.n = n; changed(); },
+    setFlags(on) { S.showFlags = on; renderProgram(); },
+    mark(cards) { S.marked = cards ? new Set(cards) : null; renderHighlights(); },
+    stop: stopTimer,
+    reset: resetRun,
+    hash: () => encodeState(S),
+    shareUrl: () => machineUrl(encodeState(S)),
+  };
+}
+
+return { createMachine };
+});
+__def("core/share.js", function () {
+// Share links: {version, mode, rows, cols, n, program, highlights} as JSON, lz-string compressed, in "#s=…".
+const { LZString } = __req("core/vendor/lz-string.js");
+const { cleanProgram, getHighlights, applyHighlights } = __req("core/interpreter.js");
+
+const SHARE_VERSION = 1;
+const MODES = ['run', 'fix', 'build'];
+
+const clampInt = (v, lo, hi, dflt) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+
+function encodeState({ mode, rows, cols, n, program }) {
+  const data = {
+    version: SHARE_VERSION,
+    mode,
+    rows,
+    cols,
+    n,
+    program: cleanProgram(program),
+    highlights: getHighlights(program),
+  };
+  return 's=' + LZString.compressToEncodedURIComponent(JSON.stringify(data));
+}
+
+// Accepts "#s=…", "s=…" or a full URL. Returns the state with highlights applied to the cards, or null.
+function decodeState(str) {
+  try {
+    const m = String(str).match(/[#&]?s=([A-Za-z0-9+\-$]+)/);
+    if (!m) return null;
+    const json = LZString.decompressFromEncodedURIComponent(m[1]);
+    if (!json) return null;
+    const d = JSON.parse(json);
+    if (!d || typeof d !== 'object') return null;
+    const mode = MODES.includes(d.mode) ? d.mode : 'fix';
+    const program = applyHighlights(cleanProgram(d.program || []), Array.isArray(d.highlights) ? d.highlights : []);
+    return {
+      version: Number.isInteger(d.version) ? d.version : SHARE_VERSION,
+      mode,
+      rows: clampInt(d.rows, 1, 10, 6),
+      cols: clampInt(d.cols, 1, 10, 6),
+      n: clampInt(d.n, 1, 9, 1),
+      program,
+    };
+  } catch {
+    return null;
+  }
+}
+
+return { SHARE_VERSION, MODES, encodeState, decodeState };
+});
+__def("core/vendor/lz-string.js", function () {
+// lz-string 1.5.0 (MIT License, Copyright (c) 2013 pieroxy) – vendored, inlined by build.mjs
+// Copyright (c) 2013 Pieroxy <pieroxy@pieroxy.net>
+// This work is free. You can redistribute it and/or modify it
+// under the terms of the WTFPL, Version 2
+// For more information see LICENSE.txt or http://www.wtfpl.net/
+//
+// For more information, the home page:
+// http://pieroxy.net/blog/pages/lz-string/testing.html
+//
+// LZ-based compression algorithm, version 1.4.5
+var LZString = (function() {
+
+// private property
+var f = String.fromCharCode;
+var keyStrBase64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+var keyStrUriSafe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";
+var baseReverseDic = {};
+
+function getBaseValue(alphabet, character) {
+  if (!baseReverseDic[alphabet]) {
+    baseReverseDic[alphabet] = {};
+    for (var i=0 ; i<alphabet.length ; i++) {
+      baseReverseDic[alphabet][alphabet.charAt(i)] = i;
+    }
+  }
+  return baseReverseDic[alphabet][character];
+}
+
+var LZString = {
+  compressToBase64 : function (input) {
+    if (input == null) return "";
+    var res = LZString._compress(input, 6, function(a){return keyStrBase64.charAt(a);});
+    switch (res.length % 4) { // To produce valid Base64
+    default: // When could this happen ?
+    case 0 : return res;
+    case 1 : return res+"===";
+    case 2 : return res+"==";
+    case 3 : return res+"=";
+    }
+  },
+
+  decompressFromBase64 : function (input) {
+    if (input == null) return "";
+    if (input == "") return null;
+    return LZString._decompress(input.length, 32, function(index) { return getBaseValue(keyStrBase64, input.charAt(index)); });
+  },
+
+  compressToUTF16 : function (input) {
+    if (input == null) return "";
+    return LZString._compress(input, 15, function(a){return f(a+32);}) + " ";
+  },
+
+  decompressFromUTF16: function (compressed) {
+    if (compressed == null) return "";
+    if (compressed == "") return null;
+    return LZString._decompress(compressed.length, 16384, function(index) { return compressed.charCodeAt(index) - 32; });
+  },
+
+  //compress into uint8array (UCS-2 big endian format)
+  compressToUint8Array: function (uncompressed) {
+    var compressed = LZString.compress(uncompressed);
+    var buf=new Uint8Array(compressed.length*2); // 2 bytes per character
+
+    for (var i=0, TotalLen=compressed.length; i<TotalLen; i++) {
+      var current_value = compressed.charCodeAt(i);
+      buf[i*2] = current_value >>> 8;
+      buf[i*2+1] = current_value % 256;
+    }
+    return buf;
+  },
+
+  //decompress from uint8array (UCS-2 big endian format)
+  decompressFromUint8Array:function (compressed) {
+    if (compressed===null || compressed===undefined){
+        return LZString.decompress(compressed);
+    } else {
+        var buf=new Array(compressed.length/2); // 2 bytes per character
+        for (var i=0, TotalLen=buf.length; i<TotalLen; i++) {
+          buf[i]=compressed[i*2]*256+compressed[i*2+1];
+        }
+
+        var result = [];
+        buf.forEach(function (c) {
+          result.push(f(c));
+        });
+        return LZString.decompress(result.join(''));
+
+    }
+
+  },
+
+
+  //compress into a string that is already URI encoded
+  compressToEncodedURIComponent: function (input) {
+    if (input == null) return "";
+    return LZString._compress(input, 6, function(a){return keyStrUriSafe.charAt(a);});
+  },
+
+  //decompress from an output of compressToEncodedURIComponent
+  decompressFromEncodedURIComponent:function (input) {
+    if (input == null) return "";
+    if (input == "") return null;
+    input = input.replace(/ /g, "+");
+    return LZString._decompress(input.length, 32, function(index) { return getBaseValue(keyStrUriSafe, input.charAt(index)); });
+  },
+
+  compress: function (uncompressed) {
+    return LZString._compress(uncompressed, 16, function(a){return f(a);});
+  },
+  _compress: function (uncompressed, bitsPerChar, getCharFromInt) {
+    if (uncompressed == null) return "";
+    var i, value,
+        context_dictionary= {},
+        context_dictionaryToCreate= {},
+        context_c="",
+        context_wc="",
+        context_w="",
+        context_enlargeIn= 2, // Compensate for the first entry which should not count
+        context_dictSize= 3,
+        context_numBits= 2,
+        context_data=[],
+        context_data_val=0,
+        context_data_position=0,
+        ii;
+
+    for (ii = 0; ii < uncompressed.length; ii += 1) {
+      context_c = uncompressed.charAt(ii);
+      if (!Object.prototype.hasOwnProperty.call(context_dictionary,context_c)) {
+        context_dictionary[context_c] = context_dictSize++;
+        context_dictionaryToCreate[context_c] = true;
+      }
+
+      context_wc = context_w + context_c;
+      if (Object.prototype.hasOwnProperty.call(context_dictionary,context_wc)) {
+        context_w = context_wc;
+      } else {
+        if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate,context_w)) {
+          if (context_w.charCodeAt(0)<256) {
+            for (i=0 ; i<context_numBits ; i++) {
+              context_data_val = (context_data_val << 1);
+              if (context_data_position == bitsPerChar-1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+            }
+            value = context_w.charCodeAt(0);
+            for (i=0 ; i<8 ; i++) {
+              context_data_val = (context_data_val << 1) | (value&1);
+              if (context_data_position == bitsPerChar-1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = value >> 1;
+            }
+          } else {
+            value = 1;
+            for (i=0 ; i<context_numBits ; i++) {
+              context_data_val = (context_data_val << 1) | value;
+              if (context_data_position ==bitsPerChar-1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = 0;
+            }
+            value = context_w.charCodeAt(0);
+            for (i=0 ; i<16 ; i++) {
+              context_data_val = (context_data_val << 1) | (value&1);
+              if (context_data_position == bitsPerChar-1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) {
+            context_enlargeIn = Math.pow(2, context_numBits);
+            context_numBits++;
+          }
+          delete context_dictionaryToCreate[context_w];
+        } else {
+          value = context_dictionary[context_w];
+          for (i=0 ; i<context_numBits ; i++) {
+            context_data_val = (context_data_val << 1) | (value&1);
+            if (context_data_position == bitsPerChar-1) {
+              context_data_position = 0;
+              context_data.push(getCharFromInt(context_data_val));
+              context_data_val = 0;
+            } else {
+              context_data_position++;
+            }
+            value = value >> 1;
+          }
+
+
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) {
+          context_enlargeIn = Math.pow(2, context_numBits);
+          context_numBits++;
+        }
+        // Add wc to the dictionary.
+        context_dictionary[context_wc] = context_dictSize++;
+        context_w = String(context_c);
+      }
+    }
+
+    // Output the code for w.
+    if (context_w !== "") {
+      if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate,context_w)) {
+        if (context_w.charCodeAt(0)<256) {
+          for (i=0 ; i<context_numBits ; i++) {
+            context_data_val = (context_data_val << 1);
+            if (context_data_position == bitsPerChar-1) {
+              context_data_position = 0;
+              context_data.push(getCharFromInt(context_data_val));
+              context_data_val = 0;
+            } else {
+              context_data_position++;
+            }
+          }
+          value = context_w.charCodeAt(0);
+          for (i=0 ; i<8 ; i++) {
+            context_data_val = (context_data_val << 1) | (value&1);
+            if (context_data_position == bitsPerChar-1) {
+              context_data_position = 0;
+              context_data.push(getCharFromInt(context_data_val));
+              context_data_val = 0;
+            } else {
+              context_data_position++;
+            }
+            value = value >> 1;
+          }
+        } else {
+          value = 1;
+          for (i=0 ; i<context_numBits ; i++) {
+            context_data_val = (context_data_val << 1) | value;
+            if (context_data_position == bitsPerChar-1) {
+              context_data_position = 0;
+              context_data.push(getCharFromInt(context_data_val));
+              context_data_val = 0;
+            } else {
+              context_data_position++;
+            }
+            value = 0;
+          }
+          value = context_w.charCodeAt(0);
+          for (i=0 ; i<16 ; i++) {
+            context_data_val = (context_data_val << 1) | (value&1);
+            if (context_data_position == bitsPerChar-1) {
+              context_data_position = 0;
+              context_data.push(getCharFromInt(context_data_val));
+              context_data_val = 0;
+            } else {
+              context_data_position++;
+            }
+            value = value >> 1;
+          }
+        }
+        context_enlargeIn--;
+        if (context_enlargeIn == 0) {
+          context_enlargeIn = Math.pow(2, context_numBits);
+          context_numBits++;
+        }
+        delete context_dictionaryToCreate[context_w];
+      } else {
+        value = context_dictionary[context_w];
+        for (i=0 ; i<context_numBits ; i++) {
+          context_data_val = (context_data_val << 1) | (value&1);
+          if (context_data_position == bitsPerChar-1) {
+            context_data_position = 0;
+            context_data.push(getCharFromInt(context_data_val));
+            context_data_val = 0;
+          } else {
+            context_data_position++;
+          }
+          value = value >> 1;
+        }
+
+
+      }
+      context_enlargeIn--;
+      if (context_enlargeIn == 0) {
+        context_enlargeIn = Math.pow(2, context_numBits);
+        context_numBits++;
+      }
+    }
+
+    // Mark the end of the stream
+    value = 2;
+    for (i=0 ; i<context_numBits ; i++) {
+      context_data_val = (context_data_val << 1) | (value&1);
+      if (context_data_position == bitsPerChar-1) {
+        context_data_position = 0;
+        context_data.push(getCharFromInt(context_data_val));
+        context_data_val = 0;
+      } else {
+        context_data_position++;
+      }
+      value = value >> 1;
+    }
+
+    // Flush the last char
+    while (true) {
+      context_data_val = (context_data_val << 1);
+      if (context_data_position == bitsPerChar-1) {
+        context_data.push(getCharFromInt(context_data_val));
+        break;
+      }
+      else context_data_position++;
+    }
+    return context_data.join('');
+  },
+
+  decompress: function (compressed) {
+    if (compressed == null) return "";
+    if (compressed == "") return null;
+    return LZString._decompress(compressed.length, 32768, function(index) { return compressed.charCodeAt(index); });
+  },
+
+  _decompress: function (length, resetValue, getNextValue) {
+    var dictionary = [],
+        next,
+        enlargeIn = 4,
+        dictSize = 4,
+        numBits = 3,
+        entry = "",
+        result = [],
+        i,
+        w,
+        bits, resb, maxpower, power,
+        c,
+        data = {val:getNextValue(0), position:resetValue, index:1};
+
+    for (i = 0; i < 3; i += 1) {
+      dictionary[i] = i;
+    }
+
+    bits = 0;
+    maxpower = Math.pow(2,2);
+    power=1;
+    while (power!=maxpower) {
+      resb = data.val & data.position;
+      data.position >>= 1;
+      if (data.position == 0) {
+        data.position = resetValue;
+        data.val = getNextValue(data.index++);
+      }
+      bits |= (resb>0 ? 1 : 0) * power;
+      power <<= 1;
+    }
+
+    switch (next = bits) {
+      case 0:
+          bits = 0;
+          maxpower = Math.pow(2,8);
+          power=1;
+          while (power!=maxpower) {
+            resb = data.val & data.position;
+            data.position >>= 1;
+            if (data.position == 0) {
+              data.position = resetValue;
+              data.val = getNextValue(data.index++);
+            }
+            bits |= (resb>0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+        c = f(bits);
+        break;
+      case 1:
+          bits = 0;
+          maxpower = Math.pow(2,16);
+          power=1;
+          while (power!=maxpower) {
+            resb = data.val & data.position;
+            data.position >>= 1;
+            if (data.position == 0) {
+              data.position = resetValue;
+              data.val = getNextValue(data.index++);
+            }
+            bits |= (resb>0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+        c = f(bits);
+        break;
+      case 2:
+        return "";
+    }
+    dictionary[3] = c;
+    w = c;
+    result.push(c);
+    while (true) {
+      if (data.index > length) {
+        return "";
+      }
+
+      bits = 0;
+      maxpower = Math.pow(2,numBits);
+      power=1;
+      while (power!=maxpower) {
+        resb = data.val & data.position;
+        data.position >>= 1;
+        if (data.position == 0) {
+          data.position = resetValue;
+          data.val = getNextValue(data.index++);
+        }
+        bits |= (resb>0 ? 1 : 0) * power;
+        power <<= 1;
+      }
+
+      switch (c = bits) {
+        case 0:
+          bits = 0;
+          maxpower = Math.pow(2,8);
+          power=1;
+          while (power!=maxpower) {
+            resb = data.val & data.position;
+            data.position >>= 1;
+            if (data.position == 0) {
+              data.position = resetValue;
+              data.val = getNextValue(data.index++);
+            }
+            bits |= (resb>0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+
+          dictionary[dictSize++] = f(bits);
+          c = dictSize-1;
+          enlargeIn--;
+          break;
+        case 1:
+          bits = 0;
+          maxpower = Math.pow(2,16);
+          power=1;
+          while (power!=maxpower) {
+            resb = data.val & data.position;
+            data.position >>= 1;
+            if (data.position == 0) {
+              data.position = resetValue;
+              data.val = getNextValue(data.index++);
+            }
+            bits |= (resb>0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+          dictionary[dictSize++] = f(bits);
+          c = dictSize-1;
+          enlargeIn--;
+          break;
+        case 2:
+          return result.join('');
+      }
+
+      if (enlargeIn == 0) {
+        enlargeIn = Math.pow(2, numBits);
+        numBits++;
+      }
+
+      if (dictionary[c]) {
+        entry = dictionary[c];
+      } else {
+        if (c === dictSize) {
+          entry = w + w.charAt(0);
+        } else {
+          return null;
+        }
+      }
+      result.push(entry);
+
+      // Add w+entry[0] to the dictionary.
+      dictionary[dictSize++] = w + entry.charAt(0);
+      enlargeIn--;
+
+      w = entry;
+
+      if (enlargeIn == 0) {
+        enlargeIn = Math.pow(2, numBits);
+        numBits++;
+      }
+
+    }
+  }
+};
+  return LZString;
+})();
+
+
+
+return { LZString };
+});
+__req("pages/st8.js");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחוק לאלגוריתם – תחנות 5–8 (למורה)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Heebo:wght@500;700;800&display=swap">
+<style>
+:root {
+  --green: #1F7A4D; --green-dark: #17603C; --tint: #E8F5EE; --tint-2: #BFE0CD;
+  --ink: #1A1A1A; --ink-2: #4A4A4A; --line: #D6D9D7; --paper: #FFFFFF; --bg: #F6F7F6;
+  --orange: #F59E0B; --gray: #6B7280;
+  --flag: #B45309; --flag-bg: #FFF4DB; --error: #B42318; --error-bg: #FDECEA; --ok: #15803D; --ok-bg: #E7F6EC;
+  --radius: 10px; --cell: 44px;
+  --font-head: 'Heebo', Arial, sans-serif; --font-body: 'Assistant', Arial, sans-serif;
+  /* theme hooks: each station overrides these to build its own look */
+  --panel-radius: 14px; --panel-border: 1px solid var(--line); --panel-shadow: none;
+  --btn-radius: var(--radius); --on-bg: var(--ink); --on-bg-2: var(--ink-2);
+  --cur-bg: #CFEBDC; --dash: #A9C9B7; --fill: #FAFAF7; --primary-ink: #fff;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-body); font-size: 17px; line-height: 1.5; color: var(--ink); background: var(--bg); }
+[hidden] { display: none !important; }
+svg, .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: middle; }
+.flip { transform: scaleX(-1); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--green-dark); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--ink-2); font-size: 15px; margin: 0 0 8px; }
+
+/* ---------- header (one station only, no links to other stations) ---------- */
+.top { background: var(--paper); border-block-end: 1px solid var(--line); }
+.top__inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 8px 16px; }
+.top__brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); font-weight: 800; font-size: 17px; color: var(--green-dark); }
+.top__logo { width: 26px; height: 26px; color: var(--green); }
+.top__tag { margin-inline-start: auto; display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-head); color: var(--ink-2); }
+.top__tag b { font-size: 22px; color: var(--ink); }
+
+/* ---------- hero: station number, kind, title, instrument, goal ---------- */
+.hero { background: var(--paper); border-block-end: 4px solid var(--green); }
+.hero__inner { max-width: 1240px; margin: 0 auto; padding: 14px 16px 16px; }
+.hero__badge { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; color: var(--ink-2); }
+.hero__num { font-family: var(--font-head); font-weight: 800; color: var(--primary-ink); background: var(--green); padding: 2px 12px; border-radius: 999px; }
+.hero__title { font-family: var(--font-head); font-weight: 800; font-size: 30px; margin: 6px 0 2px; line-height: 1.2; }
+.hero__instrument { display: inline-block; margin: 0 0 6px; font-family: var(--font-head); font-weight: 700; color: var(--green-dark); }
+.hero__goal { margin: 0; max-width: 760px; }
+
+.main { max-width: 1240px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.panel { background: var(--paper); border: var(--panel-border); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); padding: 16px; min-width: 0; color: var(--ink); }
+.panel__title { font-family: var(--font-head); font-weight: 700; font-size: 18px; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+
+/* ---------- buttons and fields ---------- */
+.btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border: 2px solid var(--green); background: var(--paper); color: var(--green); border-radius: var(--btn-radius); font-family: var(--font-head); font-weight: 700; font-size: 16px; cursor: pointer; text-decoration: none; }
+.btn:hover { background: var(--tint); }
+.btn--primary { background: var(--green); color: var(--primary-ink); }
+.btn--primary:hover { background: var(--green-dark); }
+.btn--primary use[href="#i-play"] { fill: currentColor; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn--big { min-height: 54px; font-size: 18px; padding-inline: 22px; align-self: flex-start; }
+.linkbtn { background: none; border: none; padding: 8px 4px; min-height: 44px; color: var(--green-dark); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.text { width: 100%; min-height: 44px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 17px; }
+.text:focus { border-color: var(--green); outline: none; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; margin-block: 10px; }
+.callout { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 14px; background: var(--tint); border-radius: var(--radius); color: var(--green-dark); }
+.callout--accent { background: var(--flag-bg); color: var(--ink); font-weight: 700; font-size: 18px; }
+
+/* ---------- grid (the one left-to-right component) ---------- */
+.grid-wrap { display: flex; justify-content: center; overflow-x: auto; }
+.grid { --cols: 6; display: grid; grid-template-columns: calc(var(--cell) * 0.6) repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell); font-family: var(--font-head); user-select: none; }
+.grid--bare { grid-template-columns: repeat(var(--cols), var(--cell)); }
+.grid__head { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.grid__head--col { align-items: flex-end; padding-block-end: 3px; height: calc(var(--cell) * 0.6); }
+.grid__corner { height: calc(var(--cell) * 0.6); }
+.cell { position: relative; padding: 0; margin: 0; border: 0; border-inline-start: 1px solid var(--line); border-block-start: 1px solid var(--line); background: var(--paper); border-radius: 0; }
+button.cell { cursor: pointer; }
+button.cell:hover:not([data-color]) { background: var(--tint); }
+.cell.is-last-col { border-inline-end: 1px solid var(--line); }
+.cell.is-last-row { border-block-end: 1px solid var(--line); }
+.cell[data-color=black] { background: var(--ink); }
+.cell[data-color=orange] { background: var(--orange); }
+.cell[data-color=gray] { background: var(--gray); }
+.cell[data-mark=ok] { box-shadow: inset 0 0 0 4px var(--ok); }
+.cell[data-mark=miss] { background: repeating-linear-gradient(45deg, var(--orange) 0 5px, #FFE7B8 5px 10px); }
+.cell[data-mark=extra] { box-shadow: inset 0 0 0 4px var(--error); }
+.cell__star { position: absolute; inset-block-start: 2px; inset-inline-start: 2px; width: 12px; height: 12px; color: var(--green); stroke-width: 2.2; }
+.cell[data-color] .cell__star { color: #fff; }
+.grid--bare .cell__star { display: none; }
+.robot { position: absolute; inset: 12%; width: 76%; height: 76%; color: var(--green); fill: var(--green); stroke: #fff; stroke-width: 1.6; transition: transform 160ms ease; filter: drop-shadow(0 0 1px rgba(0,0,0,.4)); }
+.robot.is-crashed { color: var(--error); fill: var(--error); }
+
+/* ---------- tables ---------- */
+.trace { width: 100%; border-collapse: collapse; font-size: 16px; }
+.trace th, .trace td { border: 1px solid var(--line); padding: 6px 10px; text-align: center; }
+.trace thead th { background: var(--tint); font-family: var(--font-head); }
+.trace td.fill { background: var(--fill); }
+.trace td.is-ok, .trace tr.is-ok td { background: var(--ok-bg); }
+.trace td.is-bad, .trace tr.is-bad td { background: var(--error-bg); }
+.trace tr.is-ok .ic { color: var(--ok); }
+.trace tr.is-bad .ic { color: var(--error); }
+.num { width: 5em; min-height: 44px; text-align: center; border: 2px solid var(--line); border-radius: 8px; font-size: 18px; font-family: var(--font-head); font-weight: 700; }
+.trace select { min-height: 44px; border: 2px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--paper); }
+
+/* ---------- code word ---------- */
+.codeword { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px; border: 3px dashed var(--green); border-radius: 14px; background: var(--tint); }
+.codeword span { font-weight: 700; color: var(--green-dark); }
+.codeword b { font-family: var(--font-head); font-size: 40px; font-weight: 800; color: var(--green-dark); }
+
+/* ---------- end of a station ---------- */
+.donebanner { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--panel-radius); background: var(--ok-bg); color: var(--ok); border: 2px solid var(--ok); }
+.donebanner__mark { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--ok); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.donebanner__mark .ic { width: 30px; height: 30px; stroke-width: 3; }
+.donebanner div { display: flex; flex-direction: column; }
+.donebanner b { font-family: var(--font-head); font-size: 22px; }
+.donebanner span { color: var(--ink); }
+.skipnote { margin: 0; font-size: 15px; color: var(--on-bg-2); }
+
+/* ---------- dialog ---------- */
+.dlg { border: none; border-radius: 16px; padding: 0; width: min(520px, calc(100vw - 24px)); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.dlg--wide { width: min(760px, calc(100vw - 24px)); }
+.dlg::backdrop { background: rgba(26,26,26,.45); }
+.dlg__form { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.dlg__title { font-family: var(--font-head); font-size: 20px; margin: 0; }
+.dlg__body { display: flex; flex-direction: column; gap: 10px; }
+.dlg__p { margin: 0; }
+.dlg__actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.dlg select { font-size: 17px; min-height: 44px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); max-width: 100%; }
+.copyfield { width: 100%; font-size: 15px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; }
+input.copyfield { text-align: left; }
+
+/* ---------- toast ---------- */
+.toast { position: fixed; inset-inline: 0; inset-block-end: 20px; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10; }
+.toast.is-on { opacity: 1; transform: none; }
+
+@media (max-width: 480px) {
+  .main { padding: 10px; gap: 10px; }
+  .panel { padding: 12px; }
+  .hero__title { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+
+.stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.scard { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); border-top: 6px solid var(--green); }
+.scard--physical { border-top-color: var(--orange); }
+.scard__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); font-size: 14px; }
+.scard__num { font-family: var(--font-head); font-weight: 800; font-size: 26px; color: var(--ink); }
+.scard__done { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 700; margin-inline-start: auto; }
+.scard__name { font-family: var(--font-head); font-size: 22px; margin: 0; }
+.scard__instrument { margin: 0; color: var(--ink); }
+.scard__goal { margin: 0; color: var(--ink-2); }
+.scard__go { margin-top: auto; align-self: flex-start; }
+.scard__go .ic { transform: none; }
+.scard__note { margin-top: auto; font-size: 15px; color: var(--ink-2); background: #FFF8EB; padding: 8px 10px; border-radius: 10px; }
+.hub__next { margin: 0; font-weight: 700; color: var(--green-dark); }
+.scard--st6 { border-top-color: #E0218A; }
+.scard--st7 { border-top-color: #9B2C2C; }
+.scard--st8 { border-top-color: #1D5FBF; }
+.scard__world { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.scard__url { margin: 0; font-size: 12px; color: var(--ink-2); word-break: break-all; }
+
+</style>
+</head>
+<body class="theme-hub">
+<div id="app"></div>
+<script>
+(() => {
+'use strict';
+const __mods = {}, __cache = {};
+function __def(id, fn) { __mods[id] = fn; }
+function __req(id) { if (!(id in __cache)) { __cache[id] = null; __cache[id] = __mods[id](); } return __cache[id]; }
+__def("pages/hub.js", function () {
+// index.html – an overview for the teacher / assessor. Students never see it: each station is opened from its
+// own QR code, and no station links back here or to another station.
+const { STATIONS, NEXT_AFTER } = __req("core/stations.js");
+const { pageShell, h, icon, escHTML, doneSet } = __req("ui/ui.js");
+
+const main = pageShell({
+  title: 'מחוק לאלגוריתם – תחנות 5–8',
+  brand: 'דף למורה ולמעריך',
+  instrument: 'ארבע תחנות, ארבעה עולמות',
+  subtitle: 'לבטא חוק כאלגוריתם: לתכנן, לקרוא, לתקן ולבנות.',
+});
+const done = doneSet();
+const ACTION = { 5: 'מתכננים', 6: 'קוראים וחוזים', 7: 'מעריכים ומתקנים', 8: 'בונים' };
+const WORLD = { 5: 'רצפת הכיתה', 6: 'שעשועון טלוויזיה', 7: 'תיק חקירה בלשי', 8: 'שרטוט הנדסי' };
+const cards = STATIONS.map((s) => h(`article.scard.scard--st${s.num}`, {}, [
+  h('div.scard__top', { html: `<span class="scard__num">${s.num}</span>${icon(s.physical ? 'hand' : 'screen')}<span class="scard__kind">${escHTML(s.kind)} · ${escHTML(s.time)}</span>${done.has(s.num) ? `<span class="scard__done">${icon('check')}הושלמה במכשיר הזה</span>` : ''}` }),
+  h('h2.scard__name', { text: s.name }),
+  h('p.scard__instrument', { html: `<b>${escHTML(s.instrument)}</b> · ${escHTML(ACTION[s.num])}` }),
+  h('p.scard__world', { text: 'העולם: ' + WORLD[s.num] }),
+  h('p.scard__goal', { text: s.goal }),
+  s.page
+    ? h('a.btn.btn--primary.scard__go', { href: s.page, html: `<span>פתחו את התחנה</span>${icon('arrow')}` })
+    : h('p.scard__note', { text: 'התחנה על הרצפה: רשת, כרטיסי פקודות ובן זוג שהוא הרובוט.' }),
+  s.page ? h('p.scard__url', { html: `לקוד QR: <bdi dir="ltr">${escHTML(new URL(s.page, location.href).href)}</bdi>` }) : null,
+]));
+main.append(
+  h('p.callout', { html: `${icon('flag')}<span>כל תחנה דיגיטלית עומדת בפני עצמה: התלמידים סורקים את קוד ה-QR שליד התחנה, ואין בתוך התחנות קישורים לתחנות אחרות. כל השלבים בכל תחנה פתוחים, כך שאפשר לעבור עליהם בלי לפתור.</span>` }),
+  h('div.stations', {}, cards),
+  h('p.hub__next', { html: `אחרי תחנה 8 ממשיכים לתחנה ${NEXT_AFTER}: הרצף של ניר.` }),
+  h('section.panel.hub__tools', {}, [
+    h('h2.panel__title', { text: 'כלים' }),
+    h('p', { html: `<a href="machine.html">מכונת האלגוריתמים</a> – כלי חופשי לבנייה, להרצה ולשיתוף של אלגוריתמים.` }),
+  ]),
+);
+
+return {  };
+});
+__def("core/stations.js", function () {
+// The stations of Roee's sequence (Part B) – used by the journey strip and the station headers.
+const SEQUENCE_TITLE = 'מחוק לאלגוריתם';
+const NEXT_AFTER = 9;
+
+const STATIONS = [
+  { num: 5, name: 'הרובוט האנושי', physical: true, kind: 'תחנה פיזית – בזוגות', instrument: 'רובוט אנושי על הרצפה', time: '20 דק׳',
+    goal: 'לגלות מה זה אלגוריתם ולמה מי שכותב הוראות – לאדם או למחשב – צריך פקודת חזרה.' },
+  { num: 6, name: 'מה האלגוריתם יצייר?', kind: 'תחנה דיגיטלית', instrument: 'משחק חיזוי', time: '20 דק׳', page: 'st6.html', codeWord: 'פשוטים',
+    goal: 'להתאמן בקריאת אלגוריתם: לדעת מה הוא יצייר עוד לפני שמריצים אותו.' },
+  { num: 7, name: 'חדר הבריחה של הבאגים', kind: 'תחנה דיגיטלית', instrument: 'חדר בריחה', time: '25 דק׳', page: 'st7.html', codeWord: 'ומי',
+    goal: 'להפוך לבלשי באגים: למצוא למה אלגוריתם לא עושה את מה שרצינו, ולתקן אותו.' },
+  { num: 8, name: 'אלגוריתם לכל n', kind: 'תחנה דיגיטלית', instrument: 'סדנת בנייה', time: '25 דק׳', page: 'st8.html', codeWord: 'שמגלה',
+    goal: 'לבנות בעצמכם אלגוריתם שהופך חוק לציור – ושעובד לכל מספר שתבחרו.' },
+];
+
+const station = (num) => STATIONS.find((s) => s.num === num);
+
+return { SEQUENCE_TITLE, NEXT_AFTER, STATIONS, station };
+});
+__def("ui/ui.js", function () {
+// Shared UI pieces: icons, DOM helper, a standalone station header, dialog, toast, clipboard.
+const { STATIONS, SEQUENCE_TITLE } = __req("core/stations.js");
+
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+<symbol id="i-step" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/><path d="M6 5v14"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></symbol>
+<symbol id="i-in" viewBox="0 0 24 24"><path d="M20 6H8"/><path d="M20 18H8"/><path d="M14 12H4"/><path d="M7 9l-3 3 3 3"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M20 6H8"/><path d="M20 18H8"/><path d="M20 12H10"/><path d="M17 9l3 3-3 3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 3h6v5l-1.5 3v9h-3v-9L9 8z"/><path d="M9 8h6"/><path d="M4 4l2 1.5"/><path d="M20 4l-2 1.5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+<symbol id="i-robot" viewBox="0 0 24 24"><path d="M5 4l15 8-15 8 4-8z"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><path d="M15 12h.01"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V12"/><path d="M14 11.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
+<symbol id="i-bench" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 14h9"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+</defs></svg>`;
+
+const icon = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+function escHTML(s) {
+  return String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
+// h('div.card.is-on', {onclick, 'aria-label': …}, [children or html string])
+function h(sel, attrs = {}, kids = []) {
+  const [tag, ...classes] = sel.split('.');
+  const el = document.createElement(tag || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of [].concat(kids)) {
+    if (kid == null || kid === false) continue;
+    el.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+  }
+  return el;
+}
+
+// ---------- progress (this device only; nothing here links one station to another) ----------
+const DONE_KEY = 'roee-algo-done';
+function doneSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch { return new Set(); }
+}
+function markDone(num) {
+  try { const s = doneSet(); s.add(num); localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch { /* private mode */ }
+}
+function store(key, value) {
+  try { localStorage.setItem('roee-algo-' + key, JSON.stringify(value)); } catch { /* ignore */ }
+}
+function load(key, fallback = null) {
+  try { const v = localStorage.getItem('roee-algo-' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+}
+
+// ---------- page shell ----------
+// Every station stands alone (it is opened from its own QR code): the header names only this station,
+// with no strip, breadcrumbs or links to the other stations.
+function pageShell({ station = null, title, subtitle, instrument, brand, brandIcon = 'chip' }) {
+  document.body.insertAdjacentHTML('afterbegin', SPRITE);
+  const app = document.getElementById('app');
+  const s = station ? STATIONS.find((x) => x.num === station) : null;
+  const header = h('header.top', {}, [
+    h('div.top__inner', {}, [
+      h('div.top__brand', { html: `${icon(brandIcon, 'top__logo')}<span>${escHTML(brand || SEQUENCE_TITLE)}</span>` }),
+      s ? h('div.top__tag', { html: `<span>תחנה</span><b>${s.num}</b>` }) : null,
+    ]),
+  ]);
+  const hero = h('section.hero', {}, [
+    h('div.hero__inner', {}, [
+      s ? h('div.hero__badge', { html: `<span class="hero__num">תחנה ${s.num}</span>${icon(s.physical ? 'hand' : 'screen')}<span>${escHTML(s.time)} · לבד</span>` }) : null,
+      h('h1.hero__title', { text: title || (s && s.name) || '' }),
+      instrument || (s && s.instrument) ? h('p.hero__instrument', { text: instrument || s.instrument }) : null,
+      subtitle || (s && s.goal) ? h('p.hero__goal', { html: `<b>המטרה שלכם:</b> ${escHTML(subtitle || s.goal)}` }) : null,
+    ]),
+  ]);
+  const main = h('main.main');
+  app.append(header, hero, main);
+  document.body.append(h('div.toast', { id: 'toast', role: 'status', 'aria-live': 'polite' }));
+  return main;
+}
+
+// The end-of-station screen: this station is complete. Moving on happens in the classroom
+// (the next station has its own QR code), so there is deliberately no link here.
+function stationDone(num, note = '') {
+  return h('div.donebanner', { role: 'status', html: `<span class="donebanner__mark">${icon('check')}</span><div><b>תחנה ${num} הושלמה</b><span>${escHTML(note || 'כל הכבוד! עברו לתחנה הבאה בכיתה וסרקו את קוד ה-QR שלה.')}</span></div>` });
+}
+
+// ---------- dialog ----------
+let dlg = null;
+function openDialog(title, bodyEls, { onOk, okEnabled, okText = 'אישור', wide = false } = {}) {
+  if (!dlg) {
+    dlg = h('dialog.dlg', { 'aria-labelledby': 'dlgTitle' }, [
+      h('div.dlg__form', {}, [h('h2.dlg__title', { id: 'dlgTitle' }), h('div.dlg__body'), h('div.dlg__actions')]),
+    ]);
+    document.body.appendChild(dlg);
+  }
+  dlg.classList.toggle('dlg--wide', wide);
+  dlg.querySelector('.dlg__title').textContent = title;
+  const body = dlg.querySelector('.dlg__body');
+  body.innerHTML = '';
+  bodyEls.forEach((e) => body.appendChild(e));
+  const actions = dlg.querySelector('.dlg__actions');
+  actions.innerHTML = '';
+  let okBtn = null;
+  if (onOk) {
+    okBtn = h('button.btn.btn--primary', { type: 'button', text: okText, onclick: () => { onOk(); closeDialog(); } });
+    actions.appendChild(okBtn);
+  }
+  actions.appendChild(h('button.btn', { type: 'button', text: onOk ? 'ביטול' : 'סגרו', onclick: closeDialog }));
+  const refresh = () => { if (okBtn) okBtn.disabled = okEnabled ? !okEnabled() : false; };
+  refresh();
+  if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+  return refresh;
+}
+function closeDialog() {
+  if (dlg) { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
+}
+
+// ---------- toast and clipboard ----------
+let toastTimer = null;
+function toast(text) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = text;
+  t.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-on'), 2400);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch { /* blocked inside some frames */ }
+  try {
+    const ta = h('textarea', { readonly: true, style: 'position:fixed;opacity:0' });
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+// Shows a text (a link or a summary) ready to copy, and copies it when allowed.
+async function shareText(title, text, { multiline = false } = {}) {
+  const copied = await copyText(text);
+  const field = multiline ? h('textarea.copyfield', { readonly: true, rows: 8 }) : h('input.copyfield', { type: 'text', readonly: true, dir: 'ltr' });
+  field.value = text;
+  openDialog(title, [h('p.dlg__p', { text: copied ? 'הועתק. אפשר להדביק.' : 'העתיקו את הטקסט:' }), field]);
+  field.focus();
+  field.select();
+  if (copied) toast('הועתק');
+}
+
+function machineUrl(hash) {
+  return new URL('machine.html', location.href).href.split('#')[0] + '#' + hash;
+}
+
+return { icon, escHTML, h, doneSet, markDone, store, load, pageShell, stationDone, openDialog, closeDialog, toast, copyText, shareText, machineUrl };
+});
+__req("pages/hub.js");
+})();
+</script>
+</body>
+</html>
